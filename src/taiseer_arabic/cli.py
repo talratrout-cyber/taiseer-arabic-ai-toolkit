@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("file", help="UTF-8 text file, or - for stdin")
     v.add_argument("--digits", choices=["any", "western", "arabic-indic"], default="any")
     v.add_argument("--no-diacritics", action="store_true", help="Flag diacritics.")
+    v.add_argument("--no-spelling", action="store_true", help="Skip the MSA spelling checks.")
 
     s = sub.add_parser("verify", help="Check claims against their sources (JSON).")
     s.add_argument("file", help="claims JSON file (see examples/claims.json)")
@@ -33,7 +34,12 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     if args.cmd == "validate":
-        report = validate_text(_read(args.file), digits=args.digits, allow_diacritics=not args.no_diacritics)
+        report = validate_text(
+            _read(args.file),
+            digits=args.digits,
+            allow_diacritics=not args.no_diacritics,
+            spelling=not args.no_spelling,
+        )
         out, code = report.as_dict(), 0 if report.ok else 1
     elif args.cmd == "verify":
         report = verify_claims(claims_from_json(json.loads(_read(args.file))))

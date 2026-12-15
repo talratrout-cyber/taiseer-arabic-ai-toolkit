@@ -15,6 +15,7 @@ validation, source verification, and Saudi Arabic localization and evaluation.
 | Module | What it does |
 |--------|--------------|
 | `taiseer_arabic.validation` | Arabic text checks: share of Arabic script, PDF presentation forms, hidden direction characters, Persian look-alike letters and digits, mixed digit styles, Latin punctuation after Arabic words, repeated words, unbalanced brackets. Plus `normalize()` and digit converters. |
+| `taiseer_arabic.spelling` | Common MSA spelling slips from curated word lists: missing hamza (الى → إلى), final ه for ة (الشركه → الشركة), and ى / ي confusion (فى → في). Ambiguous words such as علي and لدي are never flagged. |
 | `taiseer_arabic.sources` | A source-verification framework: claims, sources and source tiers (primary / institutional / secondary). Flags claims with no source, weak or stale sources, numbers missing from the source text, and quotes that don't appear verbatim. |
 | `taiseer_arabic.saudi` | Saudi localization helpers (mobile numbers to `+966`, SAR formatting) and a heuristic dialect profiler that flags Egyptian or Levantine drift in "Saudi" output. |
 | [`resources/saudi-eval/`](resources/saudi-eval/) | An evaluation rubric and starter prompt set for Saudi Arabic output. |
@@ -87,8 +88,9 @@ are built in; add your own to `PRIMARY_DOMAINS`.
   on purpose (see comments in `saudi.py`).
 - Source verification works on the text you supply. It does not fetch pages
   and cannot tell whether a claim is true, only whether the cited sources back it.
-- Spelling checks for hamza, ta marbuta and alef maqsura are not included yet
-  (see the roadmap).
+- Spelling checks use curated word lists, so they catch common slips, not
+  every misspelling. Findings are "info" because hamza is often dropped in
+  informal writing; turn them off with `--no-spelling`.
 
 ## Contributing
 

@@ -16,7 +16,7 @@ Dates are targets, not promises. Suggestions are welcome as issues.
 
 ## 0.2 — Better checks (Q1 2027)
 
-- [ ] Common spelling checks: hamza on alef, ta marbuta vs ha, alef maqsura vs ya
+- [x] Common spelling checks: hamza on alef, ta marbuta vs ha, alef maqsura vs ya (#1)
 - [ ] Translationese detector (literal English patterns in Arabic)
 - [ ] Mixed-direction checks for Arabic text containing Latin terms, numbers and URLs
 - [ ] Hijri (Umm al-Qura) ↔ Gregorian date helpers, based on a documented table
