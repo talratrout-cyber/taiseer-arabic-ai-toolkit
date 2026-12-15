@@ -10,6 +10,9 @@ its own. Examples of words left out on purpose:
 - Words genuinely ending in ه (الله، الوجه، التوجيه، المياه) are never flagged,
   because the ta marbuta check only uses listed words, and only their ال forms.
 - "مستوي" is a valid adjective ("flat": السطح المستوي).
+- "ادني" (اُدْنِي "come near", fem.) and "اخري" (أخِّري "postpone", fem.) are
+  valid imperatives; only their definite forms are listed.
+- "والى" and "وانه" can be the verbs والى and وانهَ, so they are never flagged.
 
 Lists reviewed for issue #6.
 
@@ -21,7 +24,8 @@ from __future__ import annotations
 
 import re
 
-from .validation import DIACRITICS, TATWEEL, Issue
+from .text import ARABIC_WORD, DIACRITICS, TATWEEL, is_vowelled
+from .validation import Issue
 
 # Missing hamza on alef. Value: the correct form(s).
 HAMZA = {
@@ -91,12 +95,10 @@ ALEF_MAQSURA = {
     # ي written for ى
     "حتي": "حتى",
     "متي": "متى",
-    "اخري": "أخرى",
     "الاخري": "الأخرى",
     "الأخري": "الأخرى",
     "مستشفي": "مستشفى",
     "المستشفي": "المستشفى",
-    "ادني": "أدنى",
     "الادني": "الأدنى",
     "الأدني": "الأدنى",
 }
@@ -113,14 +115,23 @@ RULES = [
 # is never read as و + او.
 PREFIXES = ("و", "ف")
 
-WORD = re.compile(r"[ء-يـً-ْٰ]+")
+WORD = ARABIC_WORD
 
 
 def _clean(word: str) -> str:
     return DIACRITICS.sub("", word.replace(TATWEEL, ""))
 
 
+# Words that look like a listed slip but are also correct Arabic.
+NEVER_FLAG = {
+    "والى",  # والى: verb "he allied with / made successive"
+    "وانه",  # وانهَ: imperative "and forbid" (وانهَ عن المنكر)
+}
+
+
 def _lookup(word: str, table: dict[str, str]) -> tuple[str, str] | None:
+    if word in NEVER_FLAG:
+        return None
     if word in table:
         return word, table[word]
     # "لل" = ل + ال with the alef dropped: للحكومه -> الحكومه
@@ -138,7 +149,8 @@ def _lookup(word: str, table: dict[str, str]) -> tuple[str, str] | None:
 
 def check_spelling(text: str, *, severity: str = "info", limit: int = 5) -> list[Issue]:
     """Return one Issue per rule that fires, with "wrong → right" examples."""
-    words = [_clean(m.group()) for m in WORD.finditer(text)]
+    # Vowelled words are skipped: the vowels show the intended form.
+    words = [_clean(m.group()) for m in WORD.finditer(text) if not is_vowelled(m.group())]
     issues = []
     for code, label, table in RULES:
         hits: dict[str, str] = {}

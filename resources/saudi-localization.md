@@ -5,9 +5,12 @@ marked **(auto)** are checked by the toolkit; the rest need a reviewer.
 
 ## Language and register
 
-- [ ] Official, legal and government text is in MSA.
+- [ ] Official, legal and government text is in MSA, with no colloquial words
+      outside quotes. **(auto: `validate --target formal`)**
 - [ ] Social and customer-chat text uses widely understood Saudi speech when the
-      brief asks for it, not Egyptian or Levantine forms. **(auto: `dialect`)**
+      brief asks for it, not Egyptian or Levantine forms. **(auto: `validate --target saudi`)**
+- [ ] Formal text has no unfilled template placeholders and no hamzat al-wasl
+      written as إ (إستلام → استلام). **(auto: `--target formal`)**
 - [ ] Arabic punctuation: ، ؛ ؟ **(auto)**
 - [ ] No Persian/Urdu look-alike letters (ی ک ہ) or digits (۰-۹). **(auto)**
 - [ ] No PDF presentation forms or hidden direction characters. **(auto)**
@@ -22,7 +25,8 @@ marked **(auto)** are checked by the toolkit; the rest need a reviewer.
 - [ ] Locale code: `ar-SA`.
 - [ ] Weekend: Friday and Saturday.
 - [ ] Dates: state the calendar. Government documents often give the Hijri
-      (Umm al-Qura) date, frequently alongside the Gregorian one.
+      (Umm al-Qura) date with هـ, frequently alongside the Gregorian one with م.
+      Impossible dates and years marked with the wrong era are flagged. **(auto: `--target formal`)**
 - [ ] Time zone: Arabia Standard Time, UTC+3, no daylight saving.
 
 ## Content

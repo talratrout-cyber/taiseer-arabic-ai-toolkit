@@ -1,18 +1,26 @@
 """Taiseer Arabic AI Toolkit.
 
-Reusable, dependency-free tools for checking Arabic AI output:
+Dependency-free, offline checks for Arabic AI output written for Saudi
+readers. Two kinds of Arabic are supported: everyday Saudi Arabic and formal
+Saudi MSA. Other dialects are reported as drift, never as a target.
 
-- ``validation``: Arabic text quality checks (script, digits, punctuation,
-  hidden characters, PDF presentation forms, mixed scripts).
-- ``sources``: a source-verification framework for claims made in AI output.
-- ``saudi``: Saudi Arabic localization helpers (phone numbers, currency,
-  number formatting) and a heuristic dialect profiler for evaluation.
+- ``validation``: text checks (hidden characters, PDF presentation forms,
+  digits, punctuation) with ``target="saudi"`` or ``target="formal"``.
+- ``spelling``: common MSA spelling slips (hamza, ta marbuta, alef maqsura).
+- ``formal``: formal writing checks (placeholders, colloquial words,
+  hamzat al-wasl, Hijri and Gregorian dates).
+- ``saudi``: dialect evidence, phone numbers and riyal formatting.
+- ``sources``: source verification for claims in AI output.
 """
+
+__version__ = "0.2.0"
 
 from .validation import Issue, ValidationReport, validate_text, normalize
 from .spelling import check_spelling
+from .formal import check_formal
 from .sources import Claim, Source, SourceTier, VerificationReport, verify_claims
 from .saudi import (
+    DialectProfile,
     dialect_profile,
     format_sar,
     is_saudi_mobile,
@@ -25,15 +33,15 @@ __all__ = [
     "validate_text",
     "normalize",
     "check_spelling",
+    "check_formal",
     "Claim",
     "Source",
     "SourceTier",
     "VerificationReport",
     "verify_claims",
+    "DialectProfile",
     "dialect_profile",
     "format_sar",
     "is_saudi_mobile",
     "normalize_saudi_mobile",
 ]
-
-__version__ = "0.1.0"

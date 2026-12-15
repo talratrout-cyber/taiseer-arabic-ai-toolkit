@@ -7,20 +7,24 @@ Thank you for helping. Contributions in Arabic or English are both welcome.
 
 - **Report a problem**: open an issue with the text that was checked, what the
   tool said, and what you expected. Remove personal data first.
-- **Add language knowledge**: marker words, spelling rules, localization rules.
-  Every addition needs a short note on where it is used and, where possible, a
-  source (a dictionary, a style guide, a published corpus, or a native
-  speaker's review noted in the pull request).
+- **Report a false alarm**: a correct sentence that a rule flags is the most
+  useful report. Add it to the correct-sentence lists in `tests/` with the fix.
+- **Add language knowledge**: Saudi marker words, formal writing rules,
+  spelling rules. The toolkit covers two kinds of Arabic only: everyday Saudi
+  Arabic and formal Saudi MSA. Every addition needs a short note on where it
+  is used and, where possible, a source (a dictionary, a style guide, a
+  published corpus, or a native speaker's review noted in the pull request).
 - **Add evaluation prompts**: add lines to `resources/saudi-eval/prompts.jsonl`
-  with a unique `id`, `task`, `register`, `dialect` and `prompt`. Add a
-  `reference` answer when one is objective.
+  with a unique `id`, a `task`, a `target` (`saudi` or `formal`) and the
+  `prompt`. Add a `reference` answer when one is objective.
 - **Write code**: fixes and features from the [roadmap](ROADMAP.md).
 
 ## Rules for language data
 
 1. **Prefer precision over coverage.** Leave out words with common other
    meanings (for example "مره" is both "very" and "once"). A missed marker is
-   cheaper than a false alarm.
+   cheaper than a false alarm. Every new rule needs correct sentences in the
+   tests that it must not flag.
 2. **No stereotypes.** Describe how people write, not what they are like.
 3. **No copyrighted text.** Write your own examples; don't paste articles,
    books or lyrics.
