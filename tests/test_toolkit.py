@@ -27,7 +27,8 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("empty", codes(validate_text("  ")))
 
     def test_low_arabic_ratio(self):
-        self.assertIn("low_arabic_ratio", codes(validate_text("This is English text only")))
+        self.assertIn("no_arabic", codes(validate_text("This is English text only")))
+        self.assertIn("low_arabic_ratio", codes(validate_text("This is mostly English text with one word عربي")))
 
     def test_presentation_forms_and_normalize(self):
         pdf_text = "ﻣﺮﺣﺒﺎ"  # مرحبا in presentation forms
@@ -69,6 +70,8 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(tier_for_url("https://my.gov.sa/"), SourceTier.PRIMARY)
         self.assertEqual(tier_for_url("https://en.wikipedia.org/wiki/Riyadh"), SourceTier.SECONDARY)
         self.assertEqual(tier_for_url("https://ksu.edu.sa/"), SourceTier.INSTITUTIONAL)
+        self.assertEqual(tier_for_url("https://example.org/"), SourceTier.UNKNOWN)
+        self.assertEqual(tier_for_url("https://example.com/"), SourceTier.UNKNOWN)
         self.assertEqual(tier_for_url("not a url"), SourceTier.UNKNOWN)
 
     def test_unsourced_claim(self):
@@ -76,13 +79,13 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(r.results[0].status, "unsupported")
 
     def test_number_mismatch(self):
-        c = Claim("c2", "عدد المستفيدين 4500", [Source("https://example.org", text="عدد المستفيدين 4200")])
+        c = Claim("c2", "عدد المستفيدين 4500", [Source("https://ksu.edu.sa/r", text="عدد المستفيدين 4200")])
         res = verify_claims([c]).results[0]
         self.assertEqual(res.status, "unsupported")
         self.assertIn("4500", res.findings[0])
 
     def test_number_match_across_digit_styles(self):
-        c = Claim("c3", "عدد المستفيدين 4,500", [Source("https://example.org", text="عدد المستفيدين ٤٥٠٠")])
+        c = Claim("c3", "عدد المستفيدين 4,500", [Source("https://ksu.edu.sa/r", text="عدد المستفيدين ٤٥٠٠")])
         self.assertEqual(verify_claims([c]).results[0].status, "supported")
 
     def test_weak_tier_and_stale(self):
@@ -93,7 +96,8 @@ class SourceTests(unittest.TestCase):
         )
         res = verify_claims([c], today=date(2026, 12, 16)).results[0]
         self.assertEqual(res.status, "weak")
-        self.assertEqual(len(res.findings), 2)
+        self.assertIn("below PRIMARY", res.findings[0])
+        self.assertIn("older than 365 days", res.findings[0])
 
     def test_quote(self):
         src = Source("https://spa.gov.sa/x", text="قال المتحدث: نعمل على تطوير الخدمات.")
@@ -105,7 +109,7 @@ class SourceTests(unittest.TestCase):
     def test_example_file(self):
         data = json.loads((ROOT / "examples" / "claims.json").read_text(encoding="utf-8"))
         summary = verify_claims(claims_from_json(data)).summary
-        self.assertEqual(summary, {"supported": 1, "weak": 0, "unsupported": 2})
+        self.assertEqual(summary, {"supported": 1, "needs_review": 0, "insufficient_evidence": 0, "weak": 0, "unsupported": 2})
 
 
 class SaudiTests(unittest.TestCase):
@@ -121,19 +125,28 @@ class SaudiTests(unittest.TestCase):
         self.assertEqual(format_sar(1250.5, arabic_digits=True), "١٬٢٥٠٫٥٠ ريال")
 
     def test_dialect(self):
-        self.assertEqual(dialect_profile("وش رايك نروح الحين؟").leaning, "saudi")
-        self.assertEqual(dialect_profile("أنا عايز أعرف دلوقتي").leaning, "egyptian")
-        self.assertEqual(dialect_profile("شو بدك هلق؟").leaning, "levantine")
-        self.assertEqual(dialect_profile("نرجو منكم مراجعة الطلب.").leaning, "msa_or_unknown")
+        self.assertEqual(dialect_profile("وش رايك نروح الحين؟").verdict, "saudi")
+        eg = dialect_profile("أنا عايز أعرف دلوقتي")
+        self.assertEqual(eg.verdict, "non_saudi_drift")
+        self.assertEqual(set(eg.egyptian), {"عايز", "دلوقتي"})
+        lv = dialect_profile("شو بدك هلق؟")
+        self.assertEqual(lv.verdict, "non_saudi_drift")
+        self.assertEqual(set(lv.levantine), {"شو", "هلق"})
+        self.assertEqual(dialect_profile("نرجو منكم مراجعة الطلب.").verdict, "no_dialect_markers")
 
     def test_dialect_word_boundaries(self):
         # "وين" must not match inside another word, "ليش" not inside "ليشمل"
-        self.assertEqual(dialect_profile("يشمل ذلك ليشمل الجميع").saudi, {})
+        p = dialect_profile("يشمل ذلك ليشمل الجميع")
+        self.assertEqual((p.saudi, p.shared), ({}, {}))
 
     def test_prompts_file_is_valid(self):
         lines = (ROOT / "resources" / "saudi-eval" / "prompts.jsonl").read_text(encoding="utf-8").splitlines()
-        ids = [json.loads(l)["id"] for l in lines if l.strip()]
+        prompts = [json.loads(l) for l in lines if l.strip()]
+        ids = [p["id"] for p in prompts]
         self.assertEqual(len(ids), len(set(ids)))
+        for p in prompts:
+            self.assertIn(p["target"], ("saudi", "formal"), p["id"])
+            self.assertTrue(p["prompt"].strip(), p["id"])
 
 
 class CliTests(unittest.TestCase):

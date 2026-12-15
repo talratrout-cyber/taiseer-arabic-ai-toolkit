@@ -2,48 +2,53 @@
 
 Dates are targets, not promises. Suggestions are welcome as issues.
 
-## 0.1 — Foundations (done)
+The toolkit covers two kinds of Arabic only: everyday Saudi Arabic and formal
+Saudi MSA. Other dialects are reported as drift and will not become targets.
 
-- [x] Arabic text validation (script share, presentation forms, hidden
-      characters, look-alike letters, digits, punctuation, repeated words)
-- [x] `normalize()` and digit converters
-- [x] Source-verification framework with source tiers, freshness, number and
-      quote checks
+## 0.1: Foundations (done)
+
+- [x] Arabic text validation, `normalize()` and digit converters
+- [x] Source-verification framework with source tiers, freshness, number and quote checks
 - [x] Saudi helpers: mobile numbers, SAR formatting
-- [x] Heuristic dialect profiler (Saudi / Egyptian / Levantine markers)
+- [x] Dialect marker profiler
 - [x] Saudi evaluation rubric and starter prompts
 - [x] CLI, tests, CI
 
-## 0.2 — Better checks (Q1 2027)
+## 0.2: Two targets (done)
 
 - [x] Common spelling checks: hamza on alef, ta marbuta vs ha, alef maqsura vs ya (#1)
-- [ ] Translationese detector (literal English patterns in Arabic)
-- [ ] Mixed-direction checks for Arabic text containing Latin terms, numbers and URLs
-- [ ] Hijri (Umm al-Qura) ↔ Gregorian date helpers, based on a documented table
-- [ ] Larger, reviewed Saudi prompt set (target: 100 prompts across 5 task types)
+- [x] Reviewed word lists with regression tests for false alarms (#6)
+- [x] `target="saudi"` and `target="formal"`; foreign dialects reported as drift only
+- [x] Formal writing checks: placeholders, colloquial words, hamzat al-wasl, fixed phrases
+- [x] Hijri and Gregorian date checks (impossible dates, wrong era marker)
+- [x] Links, e-mails and code ignored by text checks; quoted speech ignored by dialect checks
+- [x] Honest source statuses: `needs_review` and `insufficient_evidence`; one source must hold the evidence
+- [x] CI on Linux and Windows against the built wheel
+- [x] 20 evaluation prompts across both targets
 
-## 0.3 — Evaluation workflow (Q2 2027)
+## 0.3: Evaluation workflow (Q2 2027)
 
-- [ ] `taiseer-arabic eval` command: run a prompt set, apply automatic checks,
-      export a reviewer CSV
-- [ ] Inter-reviewer agreement report for rubric scores
-- [ ] Regional notes for Najdi, Hijazi, Southern and Eastern speech, written
-      with native reviewers
+- [ ] Findings with character offsets, so editors can highlight them
+- [ ] Mixed-direction checks for Arabic text containing Latin terms and numbers (#3)
+- [ ] Hijri (Umm al-Qura) ↔ Gregorian conversion from a documented table (#4)
+- [ ] `taiseer-arabic eval` command: run a prompt set, apply automatic checks, export a reviewer CSV
+- [ ] Larger reviewed prompt set: 50 per target (#5)
+- [ ] Word lists reviewed by native Saudi editors, with the review recorded
 
-## 0.4 — Sources at scale (Q3 2027)
+## 0.4: Formal writing depth (Q3 2027)
 
-- [ ] Optional fetcher (off by default) that saves source text for later checks
-- [ ] Claim extraction helper: split AI output into checkable claims
+- [ ] Translationese patterns in formal text (قم بـ، يتم + verbal noun, الخاص بك), reviewed for false alarms (#2)
+- [ ] Optional honorific checks (معالي، سعادة، فضيلة) as info, not rules
 - [ ] Reports in Arabic and English (Markdown and HTML)
 
-## 1.0 — Stable (late 2027)
+## 1.0: Stable (late 2027)
 
 - [ ] Stable public API and semantic versioning
 - [ ] Published to PyPI
-- [ ] Documentation site with Arabic and English guides
-- [ ] Localization packs for other Gulf markets
+- [ ] Documentation in Arabic and English
 
 ## Not planned
 
+- Support for other dialects or markets as targets.
 - Bundling large language or speech models. The toolkit stays small and offline.
 - Automatic "truth" scoring. Verification shows support; people decide.

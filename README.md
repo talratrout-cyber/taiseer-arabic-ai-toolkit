@@ -1,61 +1,71 @@
 # Taiseer Arabic AI Toolkit
 
-Open tools for checking Arabic AI output before it reaches people: text
-validation, source verification, and Saudi Arabic localization and evaluation.
+Open, offline checks for Arabic AI output written for Saudi readers.
+
+The toolkit supports exactly two kinds of Arabic:
+
+| Target | What it is for | What the checks do |
+|--------|----------------|--------------------|
+| `saudi` | Everyday Saudi Arabic: social posts, customer chat, informal messages (white Saudi, Najdi, Hijazi) | Accepts Saudi words, reports Egyptian or Levantine words as drift, leaves MSA spelling alone |
+| `formal` | Formal Saudi MSA: official letters, e-mails, announcements, government-style writing | Reports any colloquial word, unfilled template placeholders, common hamza and spelling slips, impossible dates and wrong Hijri/Gregorian markers |
+
+Other dialects are never a target. Their words are only reported, so that
+Saudi output that drifts into them can be fixed.
 
 - **No dependencies.** Pure Python 3.10+ standard library. Runs offline.
+- **Precision first.** A rule ships only if it stays silent on a list of
+  correct sentences in the tests. Words that are also correct MSA, names or
+  classical forms are left out on purpose.
 - **Reports, never rewrites silently.** Every check explains what it found;
   `normalize()` is a separate, explicit step.
 - **Built for review.** The tools support a human reviewer; they do not replace one.
 
-> Status: **0.1 — early.** APIs may change before 1.0. See the [roadmap](ROADMAP.md).
-
-## What's inside
-
-| Module | What it does |
-|--------|--------------|
-| `taiseer_arabic.validation` | Arabic text checks: share of Arabic script, PDF presentation forms, hidden direction characters, Persian look-alike letters and digits, mixed digit styles, Latin punctuation after Arabic words, repeated words, unbalanced brackets. Plus `normalize()` and digit converters. |
-| `taiseer_arabic.spelling` | Common MSA spelling slips from curated word lists: missing hamza (الى → إلى), final ه for ة (الشركه → الشركة), and ى / ي confusion (فى → في). Ambiguous words such as علي and لدي are never flagged. |
-| `taiseer_arabic.sources` | A source-verification framework: claims, sources and source tiers (primary / institutional / secondary). Flags claims with no source, weak or stale sources, numbers missing from the source text, and quotes that don't appear verbatim. |
-| `taiseer_arabic.saudi` | Saudi localization helpers (mobile numbers to `+966`, SAR formatting) and a heuristic dialect profiler that flags Egyptian or Levantine drift in "Saudi" output. |
-| [`resources/saudi-eval/`](resources/saudi-eval/) | An evaluation rubric and starter prompt set for Saudi Arabic output. |
-| [`resources/saudi-localization.md`](resources/saudi-localization.md) | A localization checklist for Saudi audiences. |
+> Status: **0.2.** APIs may change before 1.0. See the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Install
 
 ```bash
-git clone https://github.com/talratrout-cyber/taiseer-arabic-ai-toolkit.git
-cd taiseer-arabic-ai-toolkit
-pip install -e .
+pip install git+https://github.com/talratrout-cyber/taiseer-arabic-ai-toolkit.git
 ```
+
+Or from a clone: `pip install -e .`
 
 ## Quick start
 
 ### Command line
 
 ```bash
-taiseer-arabic validate examples/sample.txt --digits western
-taiseer-arabic verify examples/claims.json
+taiseer-arabic validate post.txt --target saudi
+taiseer-arabic validate letter.txt --target formal --digits western
 taiseer-arabic dialect answer.txt
+taiseer-arabic verify examples/claims.json
 ```
 
-Each command prints a JSON report. `validate` exits with code 1 when it finds
-errors and `verify` when any claim is unsupported, so both can gate a CI
-pipeline.
+Each command prints a JSON report. Exit codes: `0` passed, `1` the checks
+found problems (`validate`: an error-level issue; `verify`: an unsupported or
+weak claim, or anything short of supported with `--strict`), `2` the input
+could not be read (the reason is printed as JSON on stderr). Files may be
+UTF-8 with or without a byte-order mark.
 
 ### Python
 
 ```python
-from taiseer_arabic import validate_text, normalize, dialect_profile, normalize_saudi_mobile
+from taiseer_arabic import validate_text, dialect_profile, normalize
 
-report = validate_text("هل تحتاج مساعدة?", digits="western")
-for issue in report.issues:
-    print(issue.code, issue.message)
-# latin_punctuation  Latin , ; ? used after Arabic words; use ، ؛ ؟
+# Everyday Saudi: Saudi words are fine, Egyptian words are drift.
+report = validate_text("وش رأيك؟ عايز أعرف دلوقتي", target="saudi")
+[(i.code, i.examples) for i in report.issues]
+# [('dialect_drift', ['دلوقتي', 'عايز'])]
 
-normalize("ﻣﺮﺣﺒﺎ")                      # 'مرحبا'  (PDF presentation forms fixed)
-normalize_saudi_mobile("055 123 4567")   # '+966551234567'
-dialect_profile("أنا عايز أعرف دلوقتي").leaning   # 'egyptian'
+# Formal Saudi MSA: colloquial words, placeholders, hamzat al-wasl, dates.
+report = validate_text("تم إستلام طلبكم [اكتب الرقم هنا] بتاريخ 1447/13/01هـ", target="formal")
+[i.code for i in report.issues]
+# ['placeholder', 'hamzat_wasl', 'invalid_date']
+
+dialect_profile("قال العميل: «شو بدك؟» ونرد عليه").verdict
+# 'no_dialect_markers'  (quoted speech is ignored)
+
+normalize("ﻣﺮﺣﺒﺎ")   # 'مرحبا'  (PDF presentation forms fixed)
 ```
 
 ### Verifying sources
@@ -67,37 +77,62 @@ from taiseer_arabic import Claim, Source, SourceTier, verify_claims
 claim = Claim(
     id="beneficiaries",
     text="بلغ عدد المستفيدين 4500 مستفيد.",
-    sources=[Source("https://example.org/report", published=date(2026, 6, 1),
-                    text="بلغ عدد المستفيدين 4200 مستفيد.")],
-    min_tier=SourceTier.INSTITUTIONAL,
+    sources=[Source("https://www.stats.gov.sa/report", published=date(2026, 6, 1),
+                    text="بلغ عدد المستفيدين 4,500 مستفيد.")],
+    min_tier=SourceTier.PRIMARY,
 )
-print(verify_claims([claim]).as_dict())
-# status 'unsupported': "Numbers not found in any source text: 4500"
+verify_claims([claim]).results[0].status   # 'supported'
 ```
 
-Source tiers: `PRIMARY` (government, regulators, official statistics, the
-official gazette), `INSTITUTIONAL` (organisations' own sites, universities),
-`SECONDARY` (news, blogs, encyclopedias), `UNKNOWN`. Saudi primary domains
-(`gov.sa`, `stats.gov.sa`, `spa.gov.sa`, `sama.gov.sa`, `boe.gov.sa`, `uqn.gov.sa`)
-are built in; add your own to `PRIMARY_DOMAINS`.
+Each source is judged on its own (URL, tier, date), and evidence must come
+from one eligible source. Statuses:
+
+| Status | Meaning |
+|--------|---------|
+| `supported` | Every number (with its % sign) and the quote were found in one eligible source's text |
+| `needs_review` | Eligible source text exists, but the claim has no number or quote to check; a person must read it |
+| `insufficient_evidence` | Eligible sources were cited without their text, so nothing could be checked |
+| `weak` | Sources were cited, but none meets the tier, date or URL requirements |
+| `unsupported` | No source, or a number or quote is missing from the eligible sources |
+
+Tiers: `PRIMARY` (every `*.gov.sa` and `*.gov` host, plus the listed Saudi
+bodies), `INSTITUTIONAL` (`.edu`, `.edu.sa` and domains you add to
+`INSTITUTIONAL_DOMAINS`), `SECONDARY` (encyclopedias, blogs, social media),
+`UNKNOWN` (everything else; anyone can register a `.org` or `.com`). Override
+a tier per source with `Source(..., tier=...)`.
+
+## What's inside
+
+| Module | What it does |
+|--------|--------------|
+| `taiseer_arabic.validation` | `validate_text()` with `target="saudi"` or `"formal"`: Arabic share of the words, PDF presentation forms, hidden direction and zero-width characters, Persian look-alike letters and digits, digit style, Latin punctuation after Arabic words, unbalanced brackets, accidental repeated words. Links, e-mail addresses and inline code are ignored. Plus `normalize()` and digit converters. |
+| `taiseer_arabic.spelling` | Common MSA spelling slips from reviewed word lists: missing hamza (الى → إلى), final ه for ة (الشركه → الشركة), ى / ي confusion (فى → في). Words that are also correct (علي، لدي، والى، وانه، ادني) are never flagged. On by default except for `target="saudi"`. |
+| `taiseer_arabic.formal` | Formal writing checks: unfilled placeholders, colloquial words outside quotes, hamzat al-wasl written as إ on verbal nouns (إستلام → استلام, الإلتزام → الالتزام), fixed phrases (بناءا على → بناءً على), impossible dates and years marked with the wrong era (1447م, 2026هـ). |
+| `taiseer_arabic.saudi` | `dialect_profile()`: Saudi, non-Saudi and shared colloquial words, quotes ignored, drift never hidden by Saudi words. Mobile numbers to `+966`, riyal formatting with `Decimal` rounding. |
+| `taiseer_arabic.sources` | Source verification for claims in AI output (see above). |
+| [`resources/saudi-eval/`](resources/saudi-eval/) | An evaluation rubric and a prompt set for both targets. |
+| [`resources/saudi-localization.md`](resources/saudi-localization.md) | A localization checklist for Saudi audiences. |
 
 ## Limits
 
-- The dialect profiler counts a short list of well-known marker words. It
-  flags drift; it is not a dialect classifier. Words that are also MSA or
-  have another common meaning are left out on purpose, and words used across
-  several dialects (وين، ليش، كده) are reported as `shared` but not scored
-  (see comments in `saudi.py`).
-- Source verification works on the text you supply. It does not fetch pages
-  and cannot tell whether a claim is true, only whether the cited sources back it.
-- Spelling checks use curated word lists, so they catch common slips, not
-  every misspelling. Findings are "info" because hamza is often dropped in
-  informal writing; turn them off with `--no-spelling`.
+- **Word lists, not a language model.** Dialect and spelling checks use short,
+  reviewed lists, so they catch common cases, not every one. A clean report
+  does not prove the Arabic is good; a native reviewer still reads it.
+- **Dialect evidence, not classification.** One or two marker words decide
+  nothing about a whole text. Words that are also MSA or a common name
+  (الحين، أبشر، تكفى، مشان، ترى، بكرة) are left out on purpose.
+- **Formal checks are deliberately narrow.** Greetings, honorific titles and
+  closings differ between organisations, so they are not required or checked.
+- **Dates.** `d/m/yyyy` and `yyyy/m/d` are checked; Hijri day and month
+  ranges are checked, but Hijri ↔ Gregorian conversion is not.
+- **Sources.** Verification works on the text you supply. It does not fetch
+  pages, and string matching cannot see negation or context: a quote found in
+  «غير معتمد» still matches «معتمد». It never decides whether a claim is true.
 
 ## Contributing
 
-Contributions are welcome, especially marker words with sources, evaluation
-prompts, and localization rules for other Arabic-speaking markets. Read
+Contributions are welcome, especially reviewed marker words, correct
+sentences that a rule wrongly flags, and evaluation prompts. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License

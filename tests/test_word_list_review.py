@@ -57,7 +57,7 @@ class FalseAlarmTests(unittest.TestCase):
     def test_msa_not_read_as_dialect(self):
         for s in MSA_NOT_DIALECT:
             with self.subTest(s=s):
-                self.assertEqual(dialect_profile(s).leaning, "msa_or_unknown")
+                self.assertEqual(dialect_profile(s).leaning, "no_dialect_markers")
 
 
 class MappingTests(unittest.TestCase):
@@ -85,16 +85,19 @@ class DialectTests(unittest.TestCase):
 
     def test_shared_words_not_scored(self):
         p = dialect_profile("وين رايح؟ ليش؟ يعطيك العافية")
-        self.assertEqual(p.leaning, "msa_or_unknown")
+        self.assertEqual(p.verdict, "colloquial")
         self.assertEqual(set(p.shared), {"وين", "ليش", "يعطيك العافيه"})
 
     def test_hijazi_not_called_egyptian(self):
-        self.assertNotEqual(dialect_profile("ايش كده؟ فيه ناس كتير").leaning, "egyptian")
+        p = dialect_profile("ايش كده؟ فيه ناس كتير")
+        self.assertFalse(p.has_drift)
+        self.assertEqual(p.verdict, "colloquial")
 
     def test_new_markers(self):
         self.assertEqual(dialect_profile("دحين مدري وش السالفة").leaning, "saudi")
-        self.assertEqual(dialect_profile("النهارده مفيش وقت").leaning, "egyptian")
-        self.assertEqual(dialect_profile("هيك أحسن مشان الولاد").leaning, "levantine")
+        self.assertEqual(set(dialect_profile("النهارده مفيش وقت").egyptian), {"النهارده", "مفيش"})
+        # مشان is also a family name, so only هيك counts here.
+        self.assertEqual(set(dialect_profile("هيك أحسن مشان الولاد").levantine), {"هيك"})
 
 
 if __name__ == "__main__":

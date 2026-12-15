@@ -9,7 +9,8 @@
         "title": "Unified National Platform",
         "text": "Example source text: عطلة نهاية الأسبوع الجمعة والسبت."
       }
-    ]
+    ],
+    "quote": "عطلة نهاية الأسبوع الجمعة والسبت"
   },
   {
     "id": "unsourced-stat",
@@ -21,9 +22,10 @@
     "text": "بلغ عدد المستفيدين 4500 مستفيد.",
     "sources": [
       {
-        "url": "https://example.org/report",
+        "url": "https://example.edu/report",
         "published": "2026-06-01",
-        "text": "Example source text: بلغ عدد المستفيدين 4200 مستفيد."
+        "text": "Example source text: بلغ عدد المستفيدين 4200 مستفيد.",
+        "tier": "institutional"
       }
     ]
   }
