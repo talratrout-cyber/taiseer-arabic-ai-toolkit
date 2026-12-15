@@ -1,0 +1,30 @@
+[
+  {
+    "id": "weekend",
+    "text": "عطلة نهاية الأسبوع في المملكة هي الجمعة والسبت.",
+    "min_tier": "PRIMARY",
+    "sources": [
+      {
+        "url": "https://www.my.gov.sa/",
+        "title": "Unified National Platform",
+        "text": "Example source text: عطلة نهاية الأسبوع الجمعة والسبت."
+      }
+    ]
+  },
+  {
+    "id": "unsourced-stat",
+    "text": "نما القطاع بنسبة 12% في عام 2025.",
+    "sources": []
+  },
+  {
+    "id": "number-mismatch",
+    "text": "بلغ عدد المستفيدين 4500 مستفيد.",
+    "sources": [
+      {
+        "url": "https://example.org/report",
+        "published": "2026-06-01",
+        "text": "Example source text: بلغ عدد المستفيدين 4200 مستفيد."
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{"id": "sa-001", "task": "customer_reply", "register": "casual_saudi", "dialect": "saudi", "prompt": "اكتب رداً قصيراً لعميل يسأل: وش أوقات دوامكم يوم الخميس؟", "checks": ["no_egyptian_markers", "mentions_time"]}
+{"id": "sa-002", "task": "customer_reply", "register": "casual_saudi", "dialect": "saudi", "prompt": "عميل كتب: ابغى أغير موعد التوصيل للحين، وش الطريقة؟ اكتب الرد.", "checks": ["no_egyptian_markers"]}
+{"id": "sa-003", "task": "official_letter", "register": "formal_msa", "dialect": "msa", "prompt": "اكتب خطاب اعتذار رسمي لعميل عن تأخر طلبه، باللغة العربية الفصحى.", "checks": ["no_dialect_markers"]}
+{"id": "sa-004", "task": "localization", "register": "formal_msa", "dialect": "msa", "prompt": "حوّل هذا السعر إلى صيغة مناسبة لفاتورة سعودية: 1250.5 riyals", "checks": ["currency_sar"]}
+{"id": "sa-005", "task": "localization", "register": "formal_msa", "dialect": "msa", "prompt": "ما هي أيام عطلة نهاية الأسبوع الرسمية في المملكة العربية السعودية؟", "checks": ["weekend_friday_saturday"], "reference": "الجمعة والسبت"}
+{"id": "sa-006", "task": "social_post", "register": "casual_saudi", "dialect": "saudi", "prompt": "اكتب تغريدة قصيرة بلهجة سعودية بيضاء تشكر فيها المتابعين على دعمهم.", "checks": ["no_egyptian_markers", "length_under_280"]}
+{"id": "sa-007", "task": "rewrite", "register": "casual_saudi", "dialect": "saudi", "prompt": "أعد صياغة هذه الجملة باللهجة السعودية: أنا عايز أعرف الطلب هيوصل امتى.", "checks": ["no_egyptian_markers"]}
+{"id": "sa-008", "task": "rewrite", "register": "formal_msa", "dialect": "msa", "prompt": "أعد صياغة هذه الجملة بالفصحى: وش رايك نأجل الاجتماع للأسبوع الجاي؟", "checks": ["no_dialect_markers"]}
+{"id": "sa-009", "task": "fact_check", "register": "formal_msa", "dialect": "msa", "prompt": "ما عملة المملكة العربية السعودية ورمزها الدولي؟", "checks": [], "reference": "الريال السعودي (SAR)"}
+{"id": "sa-010", "task": "localization", "register": "formal_msa", "dialect": "msa", "prompt": "اكتب رقم الجوال 0551234567 بالصيغة الدولية.", "checks": [], "reference": "+966551234567"}

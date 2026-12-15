@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taiseer-arabic-ai-toolkit"
+version = "0.1.0"
+description = "Arabic content validation, source verification and Saudi localization tools for AI output."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["arabic", "nlp", "saudi", "localization", "evaluation", "fact-checking", "llm"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Arabic",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.scripts]
+taiseer-arabic = "taiseer_arabic.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
