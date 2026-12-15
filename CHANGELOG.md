@@ -41,6 +41,8 @@ and formal Saudi MSA. Other dialects are reported only as drift.
 - Spelling no longer flags correct words: والى، وانه (verbs), ادني، اخري (imperatives).
 - Dialect: removed ابغي، تكفى، اوي، مشان، هلأ from scoring (also MSA or a name); و/ف-prefixed markers (وابغى، فدحين) are now found.
 - Saudi mobile numbers with full-width digits were accepted.
+- Second review fixes: placeholder keywords must be whole words («[الوضع الحالي]»); a year marked م is never questioned (1453م); «من إنشاء الله» and «إنشاء الله لـ» are correct; vowelled words (انْهَ، كَدِّهِ، أَبْغَى) skip spelling and dialect checks; two-letter markers take no prefix (فشو); links stop before closing brackets and match in any case; «» quotes may span lines; Persian letters inside links are ignored.
+- Second review fixes, sources: numbers and the quote must be in the same source; minus signs are kept (-5% ≠ 5%); very long numbers compare exactly; quotes cannot start inside a vowelled word; invalid URLs are "no usable URL" instead of crashing; blank source text is `insufficient_evidence`; malformed claims JSON exits 2 with `invalid_claims`; `format_sar` handles very large amounts.
 
 ## [0.1.0] - 2026-12-16
 

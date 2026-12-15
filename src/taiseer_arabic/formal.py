@@ -25,12 +25,19 @@ from .validation import Issue, _examples, to_western_digits
 
 # --- 1. Placeholders ---------------------------------------------------------
 
+_AR = "ء-ي"
+# A keyword counts only as a whole word: «[الوضع الحالي]» and «[باسم محمد]»
+# contain ضع and اسم inside other words and are not placeholders.
+_KEY = (
+    f"(?:(?<![{_AR}])(?:اكتب|أدخل|ادخل|ضع|اسم|الاسم|التاريخ|الرقم)(?![{_AR}])"
+    r"|\b(?:name|date|insert|TBD)\b)"
+)
 PLACEHOLDER = re.compile(
     r"\{\{[^{}\n]{0,40}\}\}"
-    r"|\[[^\]\n]{0,40}(?:اكتب|أدخل|ادخل|ضع|اسم|الاسم|التاريخ|الرقم|name|date|insert|TBD)[^\]\n]{0,40}\]"
-    r"|<[^<>\n]{0,40}(?:اسم|name|date)[^<>\n]{0,40}>"
-    r"|_{4,}"
-    r"|\bX{3,}\b|\bTBD\b",
+    + r"|\[[^\]\n]{0,40}" + _KEY + r"[^\]\n]{0,40}\]"
+    + r"|<[^<>\n]{0,40}" + _KEY + r"[^<>\n]{0,40}>"
+    + r"|_{4,}"
+    + r"|\bX{3,}\b|\bTBD\b",
     re.IGNORECASE,
 )
 
@@ -85,6 +92,16 @@ FIXED_PHRASES = {
     "ذالك": "ذلك",
 }
 
+# «إنشاءُ اللهِ للكون» (God's creation of ...) is correct MSA; that reading is
+# followed by لـ, the typo for «إن شاء الله» is not.
+PHRASE_EXCEPT_BEFORE = {
+    "إنشاء الله": r"(?!\s+ل)",
+    "انشاء الله": r"(?!\s+ل)",
+}
+# The same reading follows a preposition: «من إنشاء الله تعالى».
+_AFTER_PREP = r"(?<!من )(?<!في )(?<!على )(?<!عن )(?<!إلى )"
+PHRASE_EXCEPT_AFTER = {"إنشاء الله": _AFTER_PREP, "انشاء الله": _AFTER_PREP}
+
 # --- 4. Dates ----------------------------------------------------------------
 
 _D = "[0-9٠-٩]"
@@ -128,7 +145,9 @@ def phrase_issues(text: str) -> list[Issue]:
     count = 0
     for wrong, right in FIXED_PHRASES.items():
         # An attached و or ف is allowed in front (وانشاء الله).
-        n = len(re.findall(f"(?<![ء-ي])[وف]?{re.escape(wrong)}(?![ء-ي])", plain))
+        head = PHRASE_EXCEPT_AFTER.get(wrong, "")
+        tail = PHRASE_EXCEPT_BEFORE.get(wrong, "")
+        n = len(re.findall(f"{head}(?<![ء-ي])[وف]?{re.escape(wrong)}(?![ء-ي]){tail}", plain))
         if n:
             count += n
             hits.append(f"{wrong} → {right}")
@@ -153,30 +172,40 @@ def date_issues(text: str) -> list[Issue]:
             d, mo, y = _int(a), _int(b), _int(c)
         else:
             continue  # two-digit year or unclear order: not assessed
-        if (era == "م" and 1300 <= y <= 1500) or (era in ("هـ", "ه") and 1900 <= y <= 2100):
+        is_hijri_mark = era in ("هـ", "ه")
+        if is_hijri_mark and 1900 <= y <= 2100:
+            # No Hijri year this large exists yet (1447 هـ is about 2026 م).
             wrong_dates.append(m.group().strip())
             continue
-        hijri = era in ("هـ", "ه") or (era is None and 1300 <= y <= 1500)
-        gregorian = era == "م" or (era is None and 1900 <= y <= 2100)
-        if hijri and not (1 <= mo <= 12 and 1 <= d <= 30):
+        hijri_ok = 1 <= mo <= 12 and 1 <= d <= 30
+        try:
+            date(y, mo, d)
+            gregorian_ok = True
+        except ValueError:
+            gregorian_ok = False
+        # Without a marker the calendar is unknown, so either may be meant.
+        if is_hijri_mark:
+            ok = hijri_ok
+        elif era == "م":
+            ok = gregorian_ok
+        else:
+            ok = hijri_ok or gregorian_ok
+        if not ok:
             bad.append(m.group().strip())
-        elif gregorian and not hijri:
-            try:
-                date(y, mo, d)
-            except ValueError:
-                bad.append(m.group().strip())
     if bad:
         issues.append(Issue("invalid_date", "Date that cannot exist.", "error", len(bad), bad[:5]))
 
     wrong_era = list(wrong_dates)
     for m in YEAR_ERA.finditer(text):
         y, era = _int(m.group(1)), m.group(2)
-        if (era == "م" and 1300 <= y <= 1500) or (era == "هـ" and 1900 <= y <= 2100):
+        # Only a Hijri mark on a Gregorian-range year is certain to be wrong:
+        # 1447م or 1453م can be a real Gregorian year (or 1447 metres).
+        if era == "هـ" and 1900 <= y <= 2100:
             wrong_era.append(m.group())
     if wrong_era:
         issues.append(Issue(
             "wrong_era",
-            "Year marked with the wrong calendar: Hijri years take هـ, Gregorian years take م.",
+            "Gregorian-range year marked هـ: Hijri years are around 1447, Gregorian years take م.",
             "error", len(wrong_era), wrong_era[:5],
         ))
     return issues

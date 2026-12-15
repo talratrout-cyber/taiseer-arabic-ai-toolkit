@@ -174,6 +174,7 @@ class FormalTests(unittest.TestCase):
         "نرفق لكم الاتفاقية بعد الاتفاق على بنودها، وللاتصال بنا يرجى استخدام الرقم الموحد.",
         "انظر المرجع [1] والملحق (ب).",
         "صدر في عام 1447هـ الموافق عام 2026م.",
+        "إنشاء الله للكون دليل على عظمته.",
     ]
 
     def test_correct_formal_text_is_clean(self):
@@ -213,9 +214,10 @@ class FormalTests(unittest.TestCase):
         for text in ["الموعد 2026/02/30م", "الموعد 1447/13/01هـ", "الموعد 1447/05/31هـ", "الموعد 31/04/2026"]:
             with self.subTest(text=text):
                 self.assertIn("invalid_date", codes(text, target="formal"))
-        for text in ["صدر عام 1447م", "صدر عام 2026هـ", "الموعد 1447/05/01م"]:
+        for text in ["صدر عام 2026هـ", "الموعد 2026/05/01هـ"]:
             with self.subTest(text=text):
                 self.assertIn("wrong_era", codes(text, target="formal"))
+        self.assertIn("invalid_date", codes("الموعد 31/02/1899", target="formal"))
 
     def test_formal_checks_only_with_target(self):
         self.assertNotIn("placeholder", codes("عزيزنا {{name}}"))
@@ -329,6 +331,93 @@ class CliReviewTests(unittest.TestCase):
             code, out, _ = self.run_cli("validate", str(f), "--target", "formal")
             self.assertEqual(code, 1)
             self.assertEqual(json.loads(out)["target"], "formal")
+
+
+class CodexSecondReviewTests(unittest.TestCase):
+    """Defects found by the second ChatGPT/Codex review of v0.2."""
+
+    def test_correct_formal_text(self):
+        for text in [
+            "راجع [الوضع الحالي].",
+            "راجع [باسم محمد].",
+            "بلغ طول الطريق 1447 م.",
+            "سقطت القسطنطينية سنة 1453م.",
+            "هذا من إنشاء الله تعالى.",
+            "نال ثمرة كَدِّهِ.",
+            "هذا أَبْغَى القوم.",
+            "انظر (https://example.org).",
+            "راجعت https://example.org/\u06a9",
+            "صدر القرار في 1453/05/31.",
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(codes(text, target="formal"), set())
+
+    def test_vowelled_imperatives_not_corrected(self):
+        for text in ["انْهَ عن المنكر.", "فَانْهَ عن المنكر."]:
+            with self.subTest(text=text):
+                self.assertEqual(check_spelling(text), [])
+        self.assertTrue(check_spelling("انه عن المنكر"))  # unvowelled stays a likely slip
+
+    def test_saudi_target_edge_cases(self):
+        for text in [
+            "تسبب فشو المرض في إغلاق المدارس.",
+            "راجع HTTPS://example.org/شو",
+            "قال: «مرحبًا\nشو بدك؟»",
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(codes(text, target="saudi"), set())
+
+    def test_hijri_suffix_needs_word_end(self):
+        self.assertEqual(normalize("في 2026 هـناك تغيير"), "في 2026 هناك تغيير")
+
+    def test_one_source_must_hold_all_evidence(self):
+        u = "https://stats.gov.sa"
+        claim = Claim("x", "5", [Source(u, text="5"), Source(u, text="نعم")], quote="نعم")
+        res = verify_claims([claim]).results[0]
+        self.assertEqual((res.status, res.evidence_source), ("unsupported", None))
+        both = Claim("x", "5", [Source(u, text="5"), Source(u, text="5 نعم")], quote="نعم")
+        self.assertEqual(verify_claims([both]).results[0].evidence_source, 1)
+
+    def test_numbers(self):
+        u = "https://stats.gov.sa"
+        def status(claim, source):
+            return verify_claims([Claim("x", claim, [Source(u, text=source)])]).results[0].status
+        self.assertEqual(status("-5%", "5%"), "unsupported")
+        self.assertEqual(status("انخفض −5%", "انخفض -5%"), "supported")
+        self.assertEqual(status("12345678901234567890123456789", "12345678901234567890123456788"), "unsupported")
+        self.assertEqual(status("بين 2020-2025", "من 2020 إلى 2025"), "supported")
+        self.assertEqual(status("في 2024 و2025", "عام 2024 وعام 2025"), "supported")
+
+    def test_quote_cannot_start_inside_a_word(self):
+        u = "https://stats.gov.sa"
+        res = verify_claims([Claim("x", "قول", [Source(u, text="المُعتمد")], quote="عتمد")]).results[0]
+        self.assertEqual(res.status, "unsupported")
+
+    def test_bad_urls(self):
+        for url, tier in [("https://[", None), ("https://", SourceTier.PRIMARY)]:
+            with self.subTest(url=url):
+                res = verify_claims([Claim("x", "5", [Source(url, text="5", tier=tier)])]).results[0]
+                self.assertEqual(res.status, "weak")
+
+    def test_blank_source_text(self):
+        res = verify_claims([Claim("x", "قول", [Source("https://stats.gov.sa", text="   ")])]).results[0]
+        self.assertEqual(res.status, "insufficient_evidence")
+
+    def test_large_amount(self):
+        self.assertEqual(format_sar(10**26), "100,000,000,000,000,000,000,000,000.00 ريال")
+
+    def test_cli_rejects_malformed_claims(self):
+        for data in ['{}', '[{"id":"x","text":"5","quote_match":"bad"}]',
+                     '[{"id":"x","text":null,"sources":[{"url":"https://stats.gov.sa","text":"5"}]}]',
+                     '[{"id":"x","text":"5","min_tier":"TOP"}]',
+                     '[{"id":"x","text":"5","sources":[{"url":"https://a.gov.sa","published":"yesterday"}]}]']:
+            with self.subTest(data=data), tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "c.json"
+                f.write_text(data, encoding="utf-8")
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = main(["verify", str(f), "--strict"])
+                self.assertEqual((code, json.loads(err.getvalue())["error"]), (2, "invalid_claims"))
 
 
 if __name__ == "__main__":

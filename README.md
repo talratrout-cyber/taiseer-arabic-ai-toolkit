@@ -7,7 +7,7 @@ The toolkit supports exactly two kinds of Arabic:
 | Target | What it is for | What the checks do |
 |--------|----------------|--------------------|
 | `saudi` | Everyday Saudi Arabic: social posts, customer chat, informal messages (white Saudi, Najdi, Hijazi) | Accepts Saudi words, reports Egyptian or Levantine words as drift, leaves MSA spelling alone |
-| `formal` | Formal Saudi MSA: official letters, e-mails, announcements, government-style writing | Reports any colloquial word, unfilled template placeholders, common hamza and spelling slips, impossible dates and wrong Hijri/Gregorian markers |
+| `formal` | Formal Saudi MSA: official letters, e-mails, announcements, government-style writing | Reports any colloquial word, unfilled template placeholders, common hamza and spelling slips, impossible dates and a Hijri mark on a Gregorian year |
 
 Other dialects are never a target. Their words are only reported, so that
 Saudi output that drifts into them can be fixed.
@@ -89,7 +89,7 @@ from one eligible source. Statuses:
 
 | Status | Meaning |
 |--------|---------|
-| `supported` | Every number (with its % sign) and the quote were found in one eligible source's text |
+| `supported` | Every number (with its sign and % mark) and the quote were all found in one eligible source's text |
 | `needs_review` | Eligible source text exists, but the claim has no number or quote to check; a person must read it |
 | `insufficient_evidence` | Eligible sources were cited without their text, so nothing could be checked |
 | `weak` | Sources were cited, but none meets the tier, date or URL requirements |
@@ -107,7 +107,7 @@ a tier per source with `Source(..., tier=...)`.
 |--------|--------------|
 | `taiseer_arabic.validation` | `validate_text()` with `target="saudi"` or `"formal"`: Arabic share of the words, PDF presentation forms, hidden direction and zero-width characters, Persian look-alike letters and digits, digit style, Latin punctuation after Arabic words, unbalanced brackets, accidental repeated words. Links, e-mail addresses and inline code are ignored. Plus `normalize()` and digit converters. |
 | `taiseer_arabic.spelling` | Common MSA spelling slips from reviewed word lists: missing hamza (الى → إلى), final ه for ة (الشركه → الشركة), ى / ي confusion (فى → في). Words that are also correct (علي، لدي، والى، وانه، ادني) are never flagged. On by default except for `target="saudi"`. |
-| `taiseer_arabic.formal` | Formal writing checks: unfilled placeholders, colloquial words outside quotes, hamzat al-wasl written as إ on verbal nouns (إستلام → استلام, الإلتزام → الالتزام), fixed phrases (بناءا على → بناءً على), impossible dates and years marked with the wrong era (1447م, 2026هـ). |
+| `taiseer_arabic.formal` | Formal writing checks: unfilled placeholders, colloquial words outside quotes, hamzat al-wasl written as إ on verbal nouns (إستلام → استلام, الإلتزام → الالتزام), fixed phrases (بناءا على → بناءً على), impossible dates and Gregorian-range years marked هـ (2026هـ). A year marked م is not questioned: 1453م can be a real year. |
 | `taiseer_arabic.saudi` | `dialect_profile()`: Saudi, non-Saudi and shared colloquial words, quotes ignored, drift never hidden by Saudi words. Mobile numbers to `+966`, riyal formatting with `Decimal` rounding. |
 | `taiseer_arabic.sources` | Source verification for claims in AI output (see above). |
 | [`resources/saudi-eval/`](resources/saudi-eval/) | An evaluation rubric and a prompt set for both targets. |
@@ -118,6 +118,9 @@ a tier per source with `Source(..., tier=...)`.
 - **Word lists, not a language model.** Dialect and spelling checks use short,
   reviewed lists, so they catch common cases, not every one. A clean report
   does not prove the Arabic is good; a native reviewer still reads it.
+- **Vowelled words are left alone.** A word written with short vowels,
+  shadda or sukun (انْهَ، كَدِّهِ، أَبْغَى) shows the form the writer chose, so
+  spelling and dialect checks skip it.
 - **Dialect evidence, not classification.** One or two marker words decide
   nothing about a whole text. Words that are also MSA or a common name
   (الحين، أبشر، تكفى، مشان، ترى، بكرة) are left out on purpose.

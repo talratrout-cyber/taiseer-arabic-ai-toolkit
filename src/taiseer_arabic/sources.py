@@ -34,7 +34,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from enum import IntEnum
 from urllib.parse import urlparse
 
@@ -72,9 +72,21 @@ def _matches(host: str, domains: set[str]) -> bool:
     return any(host == d or host.endswith("." + d) for d in domains)
 
 
+def _host(url: str) -> str | None:
+    """The host of an http(s) URL, or None if the URL is not usable."""
+    try:
+        parts = urlparse(url)
+        host = parts.hostname
+    except ValueError:  # e.g. "https://[" (bad IPv6 literal)
+        return None
+    if parts.scheme.lower() not in ("http", "https") or not host:
+        return None
+    return host.lower()
+
+
 def tier_for_url(url: str) -> SourceTier:
     """Automatic tier. Unknown domains are UNKNOWN, never assumed reliable."""
-    host = (urlparse(url).hostname or "").lower()
+    host = _host(url) or ""
     if not host:
         return SourceTier.UNKNOWN
     if _matches(host, PRIMARY_DOMAINS) or host.endswith(".gov"):
@@ -133,19 +145,25 @@ class VerificationReport:
         return {"summary": self.summary, "results": [r.__dict__ for r in self.results]}
 
 
-# A number: digits with optional valid thousands groups and decimals, and an
-# optional percent sign. "4,500.00" == "4500"; "١,٢" is 1.2, not 12.
-_NUMBER = re.compile(r"(\d{1,3}(?:[,٬]\d{3})+|\d+)(?:[.٫,](\d+))?\s?([%٪])?")
+# A number: an optional minus sign (not a hyphen after a digit or letter, so
+# 2020-2025 is two positive years), digits with optional thousands groups,
+# optional decimals and an optional percent sign. "4,500.00" == "4500";
+# "١,٢" is 1.2, not 12; "-5%" is not "5%".
+_NUMBER = re.compile(r"(?:(?<![\w\-−])([-−]))?(?<!\d)(\d{1,3}(?:[,٬]\d{3})+|\d+)(?:[.٫,](\d+))?\s?([%٪])?")
 
 
 def _numbers(text: str) -> set[tuple[Decimal, bool]]:
     out = set()
-    for whole, frac, pct in _NUMBER.findall(to_western_digits(text)):
+    for sign, whole, frac, pct in _NUMBER.findall(to_western_digits(text)):
+        digits = whole.replace(",", "").replace("٬", "") + ("." + frac if frac else "")
         try:
-            value = Decimal(whole.replace(",", "").replace("٬", "") + ("." + frac if frac else ""))
+            value = Decimal(("-" if sign else "") + digits)
         except InvalidOperation:
             continue
-        out.add((value.normalize(), bool(pct)))
+        with localcontext() as ctx:
+            ctx.prec = len(digits) + 2  # exact: never round significant digits
+            value = value.normalize()
+        out.add((value, bool(pct)))
     return out
 
 
@@ -164,13 +182,16 @@ def _quote_found(quote: str, source_text: str, loose: bool) -> bool:
     q, s = _quote_form(quote, loose), _quote_form(source_text, loose)
     if not q:
         return False
-    return re.search(rf"(?<![\w]){re.escape(q)}(?![\w])", s) is not None
+    # \w does not include Arabic vowel marks or tatweel, so list them too:
+    # a quote may not start or end inside a word such as «المُعتمد».
+    edge = r"\w\u0640\u064B-\u0652\u0670"
+    return re.search(rf"(?<![{edge}]){re.escape(q)}(?![{edge}])", s) is not None
 
 
 def _eligible(s: Source, claim: Claim, today: date) -> list[str]:
     """Reasons a source cannot supply evidence (empty list = eligible)."""
     reasons = []
-    if urlparse(s.url).scheme not in ("http", "https"):
+    if _host(s.url) is None:
         reasons.append("no usable URL")
     if s.effective_tier() < claim.min_tier:
         reasons.append(f"tier {s.effective_tier().name} is below {claim.min_tier.name}")
@@ -204,62 +225,114 @@ def verify_claim(claim: Claim, today: date | None = None) -> ClaimResult:
     if not eligible:
         return ClaimResult(claim.id, "weak", findings or ["No eligible source."], best.name)
 
-    with_text = [i for i in eligible if claim.sources[i].text]
+    with_text = [i for i in eligible if (claim.sources[i].text or "").strip()]
     if not with_text:
         findings.append("No text supplied for the eligible sources; nothing could be checked.")
         return ClaimResult(claim.id, "insufficient_evidence", findings, best.name)
 
     loose = claim.quote_match == "loose"
     needed = _numbers(claim.text)
-    checked = False
-    evidence: int | None = None
-
-    if needed:
-        checked = True
-        holder = next((i for i in with_text if needed <= _numbers(claim.sources[i].text)), None)
-        if holder is None:
-            found = set().union(*(_numbers(claim.sources[i].text) for i in with_text))
-            missing = sorted(_show(n) for n in needed - found) or sorted(_show(n) for n in needed)
-            findings.append("Numbers not all found in one eligible source: " + ", ".join(missing) + ".")
-            return ClaimResult(claim.id, "unsupported", findings, best.name)
-        evidence = holder
-        findings.append(f"Numbers found in source {holder + 1}.")
-
-    if claim.quote:
-        checked = True
-        holder = next((i for i in with_text if _quote_found(claim.quote, claim.sources[i].text, loose)), None)
-        if holder is None:
-            findings.append(f"Quote not found ({claim.quote_match} match) in any eligible source.")
-            return ClaimResult(claim.id, "unsupported", findings, best.name)
-        evidence = holder if evidence is None else evidence
-        findings.append(f"Quote found in source {holder + 1} ({claim.quote_match} match).")
-
-    if not checked:
+    if not needed and not claim.quote:
         findings.append("The claim has no number or quote to check; a person must read the source.")
         return ClaimResult(claim.id, "needs_review", findings, best.name)
-    return ClaimResult(claim.id, "supported", findings, best.name, evidence)
+
+    def has_numbers(i: int) -> bool:
+        return needed <= _numbers(claim.sources[i].text)
+
+    def has_quote(i: int) -> bool:
+        return not claim.quote or _quote_found(claim.quote, claim.sources[i].text, loose)
+
+    # All the evidence must be in one source.
+    holder = next((i for i in with_text if has_numbers(i) and has_quote(i)), None)
+    if holder is not None:
+        if needed:
+            findings.append(f"Numbers found in source {holder + 1}.")
+        if claim.quote:
+            findings.append(f"Quote found in source {holder + 1} ({claim.quote_match} match).")
+        return ClaimResult(claim.id, "supported", findings, best.name, holder)
+
+    number_holders = [i for i in with_text if has_numbers(i)] if needed else with_text
+    quote_holders = [i for i in with_text if has_quote(i)]
+    if needed and not number_holders:
+        found = set().union(*(_numbers(claim.sources[i].text) for i in with_text))
+        missing = sorted(_show(n) for n in needed - found) or sorted(_show(n) for n in needed)
+        findings.append("Numbers not all found in one eligible source: " + ", ".join(missing) + ".")
+    if claim.quote and not quote_holders:
+        findings.append(f"Quote not found ({claim.quote_match} match) in any eligible source.")
+    if (not needed or number_holders) and (not claim.quote or quote_holders):
+        findings.append("The numbers and the quote were found in different sources; no single source supports the claim.")
+    return ClaimResult(claim.id, "unsupported", findings, best.name)
 
 
 def verify_claims(claims: list[Claim], today: date | None = None) -> VerificationReport:
     return VerificationReport([verify_claim(c, today) for c in claims])
 
 
-def claims_from_json(data: list[dict]) -> list[Claim]:
-    """Build claims from plain JSON (see examples/claims.json)."""
+def _str(value, where: str, *, optional: bool = False) -> str | None:
+    if value is None and optional:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{where} must be a string")
+    return value
+
+
+def _tier(value, where: str) -> SourceTier:
+    if not isinstance(value, str) or value.upper() not in SourceTier.__members__:
+        raise ValueError(f"{where} must be one of {', '.join(m.lower() for m in SourceTier.__members__)}")
+    return SourceTier[value.upper()]
+
+
+def claims_from_json(data) -> list[Claim]:
+    """Build claims from plain JSON (see examples/claims.json).
+
+    Raises ``ValueError`` with a readable message when the data does not have
+    the expected shape.
+    """
+    if not isinstance(data, list):
+        raise ValueError("the top level must be a list of claims")
     claims = []
-    for item in data:
+    for n, item in enumerate(data, start=1):
+        where = f"claim {n}"
+        if not isinstance(item, dict):
+            raise ValueError(f"{where} must be an object")
+        for key in ("id", "text"):
+            if key not in item:
+                raise ValueError(f"{where} has no '{key}'")
+        raw_sources = item.get("sources", [])
+        if not isinstance(raw_sources, list):
+            raise ValueError(f"{where}: 'sources' must be a list")
         sources = []
-        for s in item.get("sources", []):
-            pub = date.fromisoformat(s["published"]) if s.get("published") else None
-            tier = SourceTier[s["tier"].upper()] if s.get("tier") else None
-            sources.append(Source(s["url"], s.get("title", ""), pub, s.get("text"), tier))
+        for k, s in enumerate(raw_sources, start=1):
+            sw = f"{where}, source {k}"
+            if not isinstance(s, dict) or "url" not in s:
+                raise ValueError(f"{sw} must be an object with a 'url'")
+            pub = s.get("published")
+            if pub is not None:
+                try:
+                    pub = date.fromisoformat(_str(pub, f"{sw} 'published'"))
+                except ValueError:
+                    raise ValueError(f"{sw}: 'published' must be a date like 2026-06-01") from None
+            tier = _tier(s["tier"], f"{sw} 'tier'") if s.get("tier") is not None else None
+            sources.append(Source(
+                _str(s["url"], f"{sw} 'url'"),
+                _str(s.get("title", ""), f"{sw} 'title'", optional=True) or "",
+                pub,
+                _str(s.get("text"), f"{sw} 'text'", optional=True),
+                tier,
+            ))
+        max_age = item.get("max_age_days")
+        if max_age is not None and (isinstance(max_age, bool) or not isinstance(max_age, int) or max_age < 0):
+            raise ValueError(f"{where}: 'max_age_days' must be a whole number of days")
+        quote_match = item.get("quote_match", "exact")
+        if quote_match not in ("exact", "loose"):
+            raise ValueError(f"{where}: 'quote_match' must be 'exact' or 'loose'")
         claims.append(Claim(
             id=str(item["id"]),
-            text=item["text"],
+            text=_str(item["text"], f"{where} 'text'"),
             sources=sources,
-            quote=item.get("quote"),
-            min_tier=SourceTier[item.get("min_tier", "INSTITUTIONAL").upper()],
-            max_age_days=item.get("max_age_days"),
-            quote_match=item.get("quote_match", "exact"),
+            quote=_str(item.get("quote"), f"{where} 'quote'", optional=True),
+            min_tier=_tier(item.get("min_tier", "INSTITUTIONAL"), f"{where} 'min_tier'"),
+            max_age_days=max_age,
+            quote_match=quote_match,
         ))
     return claims

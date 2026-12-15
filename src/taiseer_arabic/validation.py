@@ -181,7 +181,7 @@ def validate_text(
         issues.append(Issue("zero_width", "Zero-width or invisible format characters found.", "warning", n))
 
     for bad, good in LOOKALIKES.items():
-        c = body.count(bad)
+        c = plain.count(bad)
         if c:
             issues.append(Issue(
                 "lookalike_letter",

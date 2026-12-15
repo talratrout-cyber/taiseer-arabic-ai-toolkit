@@ -16,9 +16,9 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
-from .text import QUOTED, prose
+from .text import ARABIC_WORD, MASK, QUOTED, is_vowelled, prose
 from .validation import Issue, normalize, to_western_digits
 
 # --- Phone numbers -----------------------------------------------------------
@@ -72,7 +72,9 @@ def format_sar(
     if style not in SAR_STYLES:
         raise ValueError(f"style must be one of {SAR_STYLES}")
     quant = Decimal(1).scaleb(-decimals)
-    num = f"{value.quantize(quant, rounding=ROUND_HALF_UP):,.{decimals}f}"
+    with localcontext() as ctx:
+        ctx.prec = max(28, value.adjusted() + decimals + 2)  # room for any amount
+        num = f"{value.quantize(quant, rounding=ROUND_HALF_UP):,.{decimals}f}"
     if style != "SAR" and arabic_digits:
         num = num.translate({ord(","): "٬", ord("."): "٫"} | {0x30 + i: 0x0660 + i for i in range(10)})
     return f"SAR {num}" if style == "SAR" else f"{num} {style}"
@@ -166,8 +168,11 @@ def _fold(text: str) -> str:
 def _count(folded: str, markers: dict[str, str]) -> dict[str, int]:
     hits = {}
     for m in markers:
-        # Optional و/ف prefix (وابغى، فدحين); no other letter may touch the word.
-        pattern = f"(?<![ء-ي])[وف]?{re.escape(_fold(m))}(?![ء-ي])"
+        # Optional و/ف prefix (وابغى، فدحين) on markers of 3+ letters; two-letter
+        # markers take none (فشو is the MSA noun "spread"). No other letter may touch.
+        key = _fold(m)
+        prefix = "[وف]?" if len(key.replace(" ", "")) >= 3 else ""
+        pattern = f"(?<![ء-ي]){prefix}{re.escape(key)}(?![ء-ي])"
         n = len(re.findall(pattern, folded))
         if n:
             hits[m] = n
@@ -227,7 +232,10 @@ def dialect_profile(text: str, *, include_quotes: bool = False) -> DialectProfil
     ``include_quotes`` is true.
     """
     quoted = 0 if include_quotes else len(QUOTED.findall(text))
-    folded = _fold(prose(text, drop_quotes=not include_quotes))
+    plain = prose(text, drop_quotes=not include_quotes)
+    # Vowelled words are classical or MSA forms (أَبْغَى، كَدِّهِ), not dialect.
+    plain = ARABIC_WORD.sub(lambda m: MASK * len(m.group()) if is_vowelled(m.group()) else m.group(), plain)
+    folded = _fold(plain)
     return DialectProfile(
         saudi=_count(folded, SAUDI_MARKERS),
         drift={k: _count(folded, v) for k, v in FOREIGN_MARKERS.items()},
