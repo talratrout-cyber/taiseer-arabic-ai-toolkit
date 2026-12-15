@@ -85,12 +85,14 @@ def validate_text(
     expect_arabic: bool = True,
     digits: str = "any",  # "any" | "western" | "arabic-indic"
     allow_diacritics: bool = True,
+    spelling: bool = True,
 ) -> ValidationReport:
     """Run all checks on ``text`` and return a report.
 
     ``digits`` sets the house style: ``western`` (0-9, common in Saudi
     business and government writing) or ``arabic-indic`` (٠-٩). ``any`` only
-    flags documents that mix both.
+    flags documents that mix both. ``spelling`` adds the curated MSA spelling
+    checks from :mod:`taiseer_arabic.spelling` (severity "info").
     """
     issues: list[Issue] = []
     ratio = arabic_ratio(text)
@@ -200,6 +202,11 @@ def validate_text(
     c = len(rep.findall(text))
     if c:
         issues.append(Issue("repeated_word", "Word repeated twice in a row.", "warning", c, _examples(rep, text)))
+
+    if spelling and expect_arabic:
+        from .spelling import check_spelling  # local import: spelling imports this module
+
+        issues.extend(check_spelling(text))
 
     return ValidationReport(issues, ratio)
 

@@ -10,6 +10,7 @@ Reusable, dependency-free tools for checking Arabic AI output:
 """
 
 from .validation import Issue, ValidationReport, validate_text, normalize
+from .spelling import check_spelling
 from .sources import Claim, Source, SourceTier, VerificationReport, verify_claims
 from .saudi import (
     dialect_profile,
@@ -23,6 +24,7 @@ __all__ = [
     "ValidationReport",
     "validate_text",
     "normalize",
+    "check_spelling",
     "Claim",
     "Source",
     "SourceTier",

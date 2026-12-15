@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- MSA spelling checks (`check_spelling`, also run by `validate_text`): missing hamza, final ه for ة, and final ى / ي confusion, from curated word lists. Findings are severity "info". Turn off with `spelling=False` or `--no-spelling`. (#1)
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
