@@ -84,8 +84,10 @@ are built in; add your own to `PRIMARY_DOMAINS`.
 ## Limits
 
 - The dialect profiler counts a short list of well-known marker words. It
-  flags drift; it is not a dialect classifier. Ambiguous words are left out
-  on purpose (see comments in `saudi.py`).
+  flags drift; it is not a dialect classifier. Words that are also MSA or
+  have another common meaning are left out on purpose, and words used across
+  several dialects (وين، ليش، كده) are reported as `shared` but not scored
+  (see comments in `saudi.py`).
 - Source verification works on the text you supply. It does not fetch pages
   and cannot tell whether a claim is true, only whether the cited sources back it.
 - Spelling checks use curated word lists, so they catch common slips, not

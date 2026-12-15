@@ -19,9 +19,9 @@ class HamzaTests(unittest.TestCase):
         self.assertEqual(check_spelling("ذهبت إلى السوق إذا سمحت، أو غدًا"), [])
 
     def test_prefix(self):
-        issue = by_code("وبأقل جهد، وباكثر من طريقة")["spelling_hamza"]
-        self.assertIn("وباكثر → وبأكثر", issue.examples)
-        self.assertEqual(issue.count, 1)  # "وبأقل" is already correct
+        issue = by_code("وأقل جهد، واكثر من طريقة")["spelling_hamza"]
+        self.assertIn("واكثر → وأكثر", issue.examples)
+        self.assertEqual(issue.count, 1)  # "وأقل" is already correct
 
     def test_short_word_not_stripped_from_longer_word(self):
         # "واو" is the letter waw, not و + "او"

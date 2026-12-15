@@ -8,7 +8,10 @@ its own. Examples of words left out on purpose:
 - "لدي", "مبني", "معني" are valid with a final ya (لديّ، مبنيّ، معنيّ).
 - "الي" is common informal spelling of "اللي" ("which") in Gulf writing.
 - Words genuinely ending in ه (الله، الوجه، التوجيه، المياه) are never flagged,
-  because the ta marbuta check only uses listed words.
+  because the ta marbuta check only uses listed words, and only their ال forms.
+- "مستوي" is a valid adjective ("flat": السطح المستوي).
+
+Lists reviewed for issue #6.
 
 The checks report; they never change the text. Hamza is often dropped in
 informal writing, so all findings are severity "info" by default.
@@ -25,7 +28,7 @@ HAMZA = {
     "الى": "إلى",
     "اذا": "إذا",
     "اذ": "إذ",
-    "ان": "أن / إن",
+    "ان": "أن / إن / آن",
     "انه": "أنه / إنه",
     "انها": "أنها / إنها",
     "او": "أو",
@@ -34,7 +37,7 @@ HAMZA = {
     "ايضا": "أيضًا",
     "اكثر": "أكثر",
     "اقل": "أقل",
-    "امام": "أمام",
+    "امام": "أمام / إمام",
     "اول": "أول",
     "اخرى": "أخرى",
     "انا": "أنا",
@@ -52,40 +55,27 @@ HAMZA = {
     "الان": "الآن",
 }
 
-# Final ha written instead of ta marbuta.
+# Final ha written instead of ta marbuta. Definite (ال) forms only: without
+# ال, a final ه is usually a valid "his/its" word (سنه "his age", طريقه
+# "his way", خدمه "he served him", منطقه "his logic").
 TA_MARBUTA = {
-    "شركه": "شركة",
     "الشركه": "الشركة",
-    "مدينه": "مدينة",
     "المدينه": "المدينة",
-    "حكومه": "حكومة",
     "الحكومه": "الحكومة",
     "المملكه": "المملكة",
     "السعوديه": "السعودية",
     "العربيه": "العربية",
-    "خدمه": "خدمة",
     "الخدمه": "الخدمة",
-    "مجموعه": "مجموعة",
     "المجموعه": "المجموعة",
-    "جامعه": "جامعة",
     "الجامعه": "الجامعة",
-    "سنه": "سنة",
     "السنه": "السنة",
-    "ساعه": "ساعة",
     "الساعه": "الساعة",
-    "رساله": "رسالة",
     "الرساله": "الرسالة",
-    "طريقه": "طريقة",
     "الطريقه": "الطريقة",
-    "عمليه": "عملية",
     "العمليه": "العملية",
-    "منطقه": "منطقة",
     "المنطقه": "المنطقة",
-    "لغه": "لغة",
     "اللغه": "اللغة",
-    "وزاره": "وزارة",
     "الوزاره": "الوزارة",
-    "اداره": "إدارة",
     "الاداره": "الإدارة",
 }
 
@@ -106,8 +96,6 @@ ALEF_MAQSURA = {
     "الأخري": "الأخرى",
     "مستشفي": "مستشفى",
     "المستشفي": "المستشفى",
-    "مستوي": "مستوى",
-    "المستوي": "المستوى",
     "ادني": "أدنى",
     "الادني": "الأدنى",
     "الأدني": "الأدنى",
@@ -119,10 +107,11 @@ RULES = [
     ("spelling_alef_maqsura", "Final ى / ي confusion", ALEF_MAQSURA),
 ]
 
-# Attached prefixes tried before lookup (longest first). Only applied when
-# the remaining word has 3+ letters, so short words like "او" are never
-# stripped out of other words ("واو" is the letter waw).
-PREFIXES = ("وب", "ول", "فب", "فل", "و", "ف", "ب", "ل", "ك")
+# Attached prefixes tried before lookup. Only و and ف: ب, ل and ك are too
+# often the first letter of a word (كانت, بانت, لامس, باول, بلغه). Only
+# applied when the remaining word has 3+ letters, so "واو" (the letter waw)
+# is never read as و + او.
+PREFIXES = ("و", "ف")
 
 WORD = re.compile(r"[ء-يـً-ْٰ]+")
 

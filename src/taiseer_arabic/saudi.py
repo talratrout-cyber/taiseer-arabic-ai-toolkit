@@ -46,53 +46,77 @@ def format_sar(amount: float, *, arabic: bool = True, decimals: int = 2, arabic_
 
 # --- Dialect profiling -------------------------------------------------------
 
-# Common Saudi (mainly Najdi/Hijazi everyday) markers. Each is widely used and
-# rarely appears in MSA writing. Ambiguous words are left out on purpose:
-# "ابي" (also "my father"), "مره" (also "once"), "زين" (also a name),
-# "كذا" (also MSA "كذا وكذا").
+# Common Saudi markers (mainly Najdi and Hijazi everyday speech). Each one
+# is widely used in Saudi speech and rarely appears in MSA writing.
+# Reviewed for issue #6. Left out on purpose, because they cause false alarms:
+#   "الحين"  MSA "منذ ذلك الحين" (use "هالحين" / "دحين" instead)
+#   "ابشر"   MSA "أبشر" and the Absher platform;  "حياك" MSA "حياك الله"
+#   "ابي"    also "my father";  "مره" also "once";  "زين" also a name
+#   "كذا"    also MSA "كذا وكذا"
+# Words shared with other dialects are in SHARED_MARKERS and not scored.
 SAUDI_MARKERS = {
-    "وش": "ماذا",
-    "ايش": "ماذا",
+    "وش": "ماذا (Najdi)",
     "ابغى": "أريد",
     "ابغي": "أريد",
-    "الحين": "الآن",
-    "وين": "أين",
-    "ليش": "لماذا",
+    "هالحين": "الآن",
+    "دحين": "الآن (Hijazi)",
     "تكفى": "أرجوك",
-    "ابشر": "حاضر / أبشر",
-    "يعطيك العافيه": "شكرًا على جهدك",
-    "حياك": "أهلًا بك",
     "ماعليه": "لا بأس",
+    "مدري": "لا أدري",
+    "يمديك": "هل تستطيع",
+    "وشلون": "كيف (Najdi)",
 }
 
 # Egyptian markers: their presence in "Saudi" output is a drift signal.
-# Left out: "ايه" (also Gulf "yes"), "مش" (also used in Hijazi speech).
+# Left out: "ايه" (also Gulf "yes"), "مش" and "كده" (also Hijazi).
 EGYPTIAN_MARKERS = {
     "ازاي": "كيف",
+    "ازيك": "كيف حالك",
     "عايز": "أريد",
+    "عايزه": "أريد (مؤنث)",
     "عاوز": "أريد",
     "دلوقتي": "الآن",
-    "كده": "هكذا",
+    "النهارده": "اليوم",
+    "امبارح": "أمس",
+    "مفيش": "لا يوجد",
     "بتاع": "الخاص بـ",
     "اوي": "جدًا",
 }
 
-# Levantine markers.
+# Levantine markers. Left out: "هلأ" (folds to "هلا", a Gulf greeting).
 LEVANTINE_MARKERS = {
     "شو": "ماذا",
     "هلق": "الآن",
-    "كتير": "كثير",
     "بدي": "أريد",
     "منيح": "جيد",
+    "هيك": "هكذا",
+    "مشان": "من أجل",
+    "منشان": "من أجل",
+    "هيدا": "هذا",
+}
+
+# Used across several dialects, so they say nothing about which one.
+# Reported for information, never scored.
+SHARED_MARKERS = {
+    "وين": "Gulf, Levantine, Iraqi",
+    "ليش": "Gulf, Levantine, Iraqi",
+    "ايش": "Hijazi, Levantine, Iraqi, Yemeni",
+    "يعطيك العافيه": "Gulf, Levantine",
+    "كده": "Egyptian, Hijazi",
+    "كتير": "Levantine, Egyptian, Hijazi",
 }
 
 
 def _fold(text: str) -> str:
-    """Spelling-insensitive form for marker matching."""
+    """Spelling-insensitive form for marker matching.
+
+    Removes diacritics and hamza on alef (أ إ), and treats ة as ه. It keeps
+    ى/ي and آ apart: folding them turned MSA words into markers
+    (تكفي, أوى, بدى, آوي).
+    """
     t = normalize(text, strip_diacritics=True)
-    t = re.sub("[أإآ]", "ا", t)
-    t = t.replace("ة", "ه").replace("ى", "ي")
-    return t
+    t = re.sub("[أإ]", "ا", t)
+    return t.replace("ة", "ه")
 
 
 def _count(text: str, markers: dict[str, str]) -> dict[str, int]:
@@ -110,6 +134,7 @@ class DialectProfile:
     saudi: dict[str, int]
     egyptian: dict[str, int]
     levantine: dict[str, int]
+    shared: dict[str, int]
 
     @property
     def leaning(self) -> str:
@@ -131,6 +156,7 @@ class DialectProfile:
             "saudi_markers": self.saudi,
             "egyptian_markers": self.egyptian,
             "levantine_markers": self.levantine,
+            "shared_markers_not_scored": self.shared,
         }
 
 
@@ -139,4 +165,5 @@ def dialect_profile(text: str) -> DialectProfile:
         _count(text, SAUDI_MARKERS),
         _count(text, EGYPTIAN_MARKERS),
         _count(text, LEVANTINE_MARKERS),
+        _count(text, SHARED_MARKERS),
     )
