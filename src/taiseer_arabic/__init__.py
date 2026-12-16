@@ -10,6 +10,7 @@ Saudi MSA. Other dialects are reported as drift, never as a target.
 - ``formal``: formal writing checks (placeholders, colloquial words,
   hamzat al-wasl, Hijri and Gregorian dates).
 - ``saudi``: dialect evidence, phone numbers and riyal formatting.
+- ``translationese``: optional formal-writing pattern counts, not verdicts.
 - ``sources``: source verification for claims in AI output.
 """
 
@@ -18,6 +19,7 @@ __version__ = "0.2.0"
 from .validation import Issue, ValidationReport, validate_text, normalize
 from .spelling import check_spelling
 from .formal import check_formal
+from .translationese import count_translationese_patterns
 from .sources import Claim, Source, SourceTier, VerificationReport, verify_claims
 from .saudi import (
     DialectProfile,
@@ -34,6 +36,7 @@ __all__ = [
     "normalize",
     "check_spelling",
     "check_formal",
+    "count_translationese_patterns",
     "Claim",
     "Source",
     "SourceTier",
