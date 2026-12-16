@@ -68,6 +68,33 @@ dialect_profile("قال العميل: «شو بدك؟» ونرد عليه").verd
 normalize("ﻣﺮﺣﺒﺎ")   # 'مرحبا'  (PDF presentation forms fixed)
 ```
 
+### Optional formal-writing pattern counts
+
+```bash
+taiseer-arabic translationese letter.txt
+```
+
+Or call `count_translationese_patterns(text)` from Python. The report gives
+counts (including zero) for two exact surface patterns:
+
+| Key | What is counted |
+|-----|-----------------|
+| `yatimm_verbal_noun` | `يتم` followed by one of `إرسال`, `استلام` or `إرفاق`. This short starter list does not try to detect every verbal noun. |
+| `in_addition_to_that` | The connector `بالإضافة إلى ذلك`, counted once per occurrence. |
+
+Word boundaries are required: for example, `يتم إرسالها` is not matched.
+Matches can contain diacritics, tatweel or horizontal spacing but do not
+cross line breaks. The counter ignores links, emails, inline code and quoted
+speech. It does not affect `validate` or change the input. The CLI exits
+successfully even when it finds matches.
+
+The [starter patterns in #2](https://github.com/talratrout-cyber/taiseer-arabic-ai-toolkit/issues/2)
+are prompts for editorial review, not rules against these phrases.
+Alhedayani's [study of `تمّ` with verbal nouns](https://drive.uqu.edu.sa/_/jll/files/32/12.pdf)
+describes legitimate uses of the construction in Modern Standard Arabic.
+A nonzero count is not a finding that the writer made a mistake or that the
+text was translated.
+
 ### Verifying sources
 
 ```python

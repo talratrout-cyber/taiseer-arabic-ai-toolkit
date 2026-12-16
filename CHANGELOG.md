@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Optional `count_translationese_patterns()` and `taiseer-arabic translationese` for two documented formal Arabic phrase counts, without a verdict or changes to validation. (#2)
+
 ## [0.2.0] - 2026-12-16
 
 The toolkit now supports exactly two kinds of Arabic: everyday Saudi Arabic

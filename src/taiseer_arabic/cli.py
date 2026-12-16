@@ -1,4 +1,4 @@
-"""Command line: ``taiseer-arabic validate|verify|dialect``.
+"""Command line: ``taiseer-arabic validate|verify|dialect|translationese``.
 
 Exit codes: 0 = passed, 1 = checks found problems, 2 = the input could not be
 read (missing file, bad encoding, invalid JSON). Errors are printed as JSON on
@@ -15,6 +15,7 @@ from pathlib import Path
 from . import __version__
 from .saudi import dialect_profile
 from .sources import claims_from_json, verify_claims
+from .translationese import count_translationese_patterns
 from .validation import DIGIT_STYLES, validate_text
 
 
@@ -75,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("file", help="UTF-8 text file, or - for stdin")
     d.add_argument("--include-quotes", action="store_true", help="Also count words inside quotes.")
 
+    t = sub.add_parser("translationese", help="Count selected formal Arabic phrases without judging them.")
+    t.add_argument("file", help="UTF-8 text file, or - for stdin")
+
     args = p.parse_args(argv)
     try:
         if args.cmd == "validate":
@@ -102,8 +106,10 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 failed = summary["unsupported"] + summary["weak"]
             out, code = report.as_dict(), 0 if failed == 0 else 1
-        else:
+        elif args.cmd == "dialect":
             out, code = dialect_profile(_read(args.file), include_quotes=args.include_quotes).as_dict(), 0
+        else:
+            out, code = count_translationese_patterns(_read(args.file)), 0
     except InputError as e:
         _emit({"error": e.code, "message": str(e)}, sys.stderr)
         return 2
