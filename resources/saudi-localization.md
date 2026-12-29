@@ -14,8 +14,9 @@ marked **(auto)** are checked by the toolkit; the rest need a reviewer.
 - [ ] Arabic punctuation: ، ؛ ؟ **(auto)**
 - [ ] No Persian/Urdu look-alike letters (ی ک ہ) or digits (۰-۹). **(auto)**
 - [ ] No PDF presentation forms or hidden direction characters. **(auto)**
-- [ ] One digit style per document. Western digits (0-9) are common in Saudi
-      business and government writing; Arabic-Indic (٠-٩) also appear. Pick one. **(auto)**
+- [ ] One digit style per document. The King Salman Global Academy for
+      Arabic recommends ٠-٩ for official letters; follow the organisation's template
+      if it uses 0-9. **(auto: `--digits`)**
 
 ## Formats
 

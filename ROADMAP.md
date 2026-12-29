@@ -26,7 +26,13 @@ Saudi MSA. Other dialects are reported as drift and will not become targets.
 - [x] CI on Linux and Windows against the built wheel
 - [x] 20 evaluation prompts across both targets
 
-## 0.3: Evaluation workflow (Q2 2027)
+## 0.3: Closer word checks (done)
+
+- [x] Colloquial words that are also MSA (بدك، الحين، بكرة، طيب، كذا، ترى) matched by position
+- [x] More verbal nouns with hamzat al-wasl, and tanween on a final hamza
+- [x] Digits guidance corrected from the King Salman academy guide
+
+## 0.4: Evaluation workflow (Q2 2027)
 
 - [ ] Findings with character offsets, so editors can highlight them
 - [ ] Mixed-direction checks for Arabic text containing Latin terms and numbers (#3)
@@ -35,7 +41,7 @@ Saudi MSA. Other dialects are reported as drift and will not become targets.
 - [ ] Larger reviewed prompt set: 50 per target (#5)
 - [ ] Word lists reviewed by native Saudi editors, with the review recorded
 
-## 0.4: Formal writing depth (Q3 2027)
+## 0.5: Formal writing depth (Q3 2027)
 
 - [ ] Translationese patterns in formal text (قم بـ، يتم + verbal noun, الخاص بك), reviewed for false alarms (#2)
 - [ ] Optional honorific checks (معالي، سعادة، فضيلة) as info, not rules

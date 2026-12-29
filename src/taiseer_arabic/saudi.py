@@ -88,6 +88,7 @@ def format_sar(
 #   الحين (منذ ذلك الحين)، أبشر (MSA; also a government platform)، حياك (حياك الله)
 #   أبغي (MSA verb)، تكفى (passive تُكفى)، ابي (my father)، مره (once)، زين (a name)
 #   كذا (كذا وكذا)، ترى، طيب، بكرة، الصبح، ما فيه
+# Some of these are matched by position instead: see SHARED_CONTEXT.
 SAUDI_MARKERS = {
     "وش": "ماذا (Najdi)",
     "ابغى": "أريد",
@@ -105,7 +106,7 @@ SAUDI_MARKERS = {
 }
 
 # Words that are not Saudi. In Saudi or formal text they are drift.
-# Left out: ايه (also Gulf "yes"), مش and كده (also Hijazi), اوي (MSA أُوي),
+# Left out: ايه (also Gulf "yes"), مش, فين and كده (also Hijazi), اوي (MSA أُوي),
 # مشان (also a family name), هلأ (folds to هلا, a Gulf greeting), هون (MSA هَوْن).
 FOREIGN_MARKERS = {
     "egyptian": {
@@ -120,6 +121,24 @@ FOREIGN_MARKERS = {
         "مفيش": "لا يوجد",
         "مافيش": "لا يوجد",
         "بتاع": "الخاص بـ",
+        "بتاعي": "الخاص بي",
+        "بتاعك": "الخاص بك",
+        "بتاعه": "الخاص به",
+        "بتاعها": "الخاص بها",
+        "بتاعنا": "الخاص بنا",
+        "بتاعهم": "الخاص بهم",
+        "بتاعت": "الخاصة بـ",
+        "بتاعتي": "الخاصة بي",
+        "بتاعتك": "الخاصة بك",
+        "بتاعتنا": "الخاصة بنا",
+        # Future هـ on verbs with no MSA reading. هيجي is left out (MSA هيّجي).
+        "هيكون": "سيكون",
+        "هتكون": "ستكون",
+        "هيوصل": "سيصل",
+        "هتوصل": "ستصل",
+        "هيعمل": "سيعمل",
+        "هنعمل": "سنعمل",
+        "هتلاقي": "ستجد",
     },
     "levantine": {
         "شو": "ماذا",
@@ -150,7 +169,43 @@ SHARED_MARKERS = {
     "علشان": "Hijazi, Egyptian",
     "برضو": "Hijazi, Egyptian",
     "لسه": "Hijazi, Egyptian",
+    "مش": "Hijazi, Egyptian, Levantine",
 }
+
+# Words that are colloquial only in some positions, and correct MSA in others
+# (بدك المواقع "by demolishing", منذ ذلك الحين, بكرة القدم, وكذا, ترى الوزارة أن).
+# Each pattern matches the colloquial position only and names the word in the
+# group "w". Text is folded for hamza, but ة and ه stay apart here: بكره
+# ("with dislike") is not بكرة. Still left out, because no short pattern is
+# safe: وايد (also وأيد), أوي (أُوي), رح (imperative), زين (a name), أبشر.
+_B, _E = "(?<![ء-ي])", "(?![ء-ي])"
+_BADD = "(?P<w>بد(?:ك|كم|نا|هم|ها))"
+FOREIGN_CONTEXT = {
+    "levantine": [
+        rf"{_B}(?:شو|ايش|وش|اذا|وين|كم|ليش|انت)\s+{_BADD}{_E}",
+        rf"{_B}{_BADD}\s+(?:تروح|تجي|تعرف|تسوي|تشوف|تاخذ|تاكل|تشرب|تعمل|نروح|نعرف|نشوف|نعمل|شي){_E}",
+        rf"{_B}{_BADD}\s*؟",
+        rf"{_B}لو\s+(?P<w>بدك|بدكم){_E}",  # not لو بدنا ("if a body ...")
+    ],
+}
+SHARED_CONTEXT = [
+    # Not after ذلك, بين, في ... and not before والآخر, والحين or a definite adjective.
+    rf"{_B}(?P<w>الحين){_E}(?!\s+(?:و?ال|و[اآ]خر))",
+    rf"{_B}(?P<w>بكرة)\s+(?:الصبح|الظهر|العصر|الساعة){_E}",
+    rf"{_B}(?:موعدنا|نلتقي|اليوم\s+او)\s+(?P<w>بكرة){_E}(?!\s+ال)",
+    r"(?:^|[.!؟\n])[^\S\n]*(?P<w>طيب)\s*[،,]",
+    rf"{_B}(?:زي|عشان|علشان|ليش|ليه)\s+(?P<w>كذا){_E}(?!\s+وكذا)",
+    rf"{_B}(?P<w>ترى)\s+(?:لازم|مو|مب|الحين){_E}",
+    rf"(?<!هاكلبيري )(?<!هكلبيري ){_B}[وف]?(?P<w>فين){_E}",
+]
+_BEFORE_HIN = re.compile(
+    rf"{_B}(?:[وفبل]|كذ)?(?:ذلك|هذا|ذاك|بين|في|من|الى|حتى|منذ|بعد|قبل|نفس|[اآ]ن|حان|كل|طوال|هو|كان|ياتي|يحين|يحن)\s+$"
+)
+
+
+def _fold_hamza(text: str) -> str:
+    """Remove diacritics and hamza on alef (أ إ); keep everything else."""
+    return re.sub("[أإ]", "ا", normalize(text, strip_diacritics=True))
 
 
 def _fold(text: str) -> str:
@@ -160,9 +215,7 @@ def _fold(text: str) -> str:
     ى/ي and آ apart: folding them turned MSA words into markers
     (تكفي, أوى, بدى, آوي).
     """
-    t = normalize(text, strip_diacritics=True)
-    t = re.sub("[أإ]", "ا", t)
-    return t.replace("ة", "ه")
+    return _fold_hamza(text).replace("ة", "ه")
 
 
 def _count(folded: str, markers: dict[str, str]) -> dict[str, int]:
@@ -176,6 +229,21 @@ def _count(folded: str, markers: dict[str, str]) -> dict[str, int]:
         n = len(re.findall(pattern, folded))
         if n:
             hits[m] = n
+    return hits
+
+
+def _count_context(text: str, patterns: list[str]) -> dict[str, int]:
+    """Count words that are colloquial only in the positions ``patterns`` give."""
+    found: dict[int, str] = {}  # by position, so two patterns never count one word twice
+    for pattern in patterns:
+        for m in re.finditer(pattern, text):
+            word, start = m.group("w"), m.start("w")
+            if word == "الحين" and _BEFORE_HIN.search(text[max(0, start - 20):start]):
+                continue
+            found[start] = word
+    hits: dict[str, int] = {}
+    for word in found.values():
+        hits[word] = hits.get(word, 0) + 1
     return hits
 
 
@@ -235,11 +303,14 @@ def dialect_profile(text: str, *, include_quotes: bool = False) -> DialectProfil
     plain = prose(text, drop_quotes=not include_quotes)
     # Vowelled words are classical or MSA forms (أَبْغَى، كَدِّهِ), not dialect.
     plain = ARABIC_WORD.sub(lambda m: MASK * len(m.group()) if is_vowelled(m.group()) else m.group(), plain)
-    folded = _fold(plain)
+    folded, half = _fold(plain), _fold_hamza(plain)
     return DialectProfile(
         saudi=_count(folded, SAUDI_MARKERS),
-        drift={k: _count(folded, v) for k, v in FOREIGN_MARKERS.items()},
-        shared=_count(folded, SHARED_MARKERS),
+        drift={
+            k: _count(folded, v) | _count_context(half, FOREIGN_CONTEXT.get(k, []))
+            for k, v in FOREIGN_MARKERS.items()
+        },
+        shared=_count(folded, SHARED_MARKERS) | _count_context(half, SHARED_CONTEXT),
         quoted_ignored=quoted,
     )
 
