@@ -13,7 +13,7 @@ Saudi MSA. Other dialects are reported as drift, never as a target.
 - ``sources``: source verification for claims in AI output.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .validation import Issue, ValidationReport, validate_text, normalize
 from .spelling import check_spelling

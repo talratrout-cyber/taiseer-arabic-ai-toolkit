@@ -20,7 +20,7 @@ Saudi output that drifts into them can be fixed.
   `normalize()` is a separate, explicit step.
 - **Built for review.** The tools support a human reviewer; they do not replace one.
 
-> Status: **0.2.** APIs may change before 1.0. See the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
+> Status: **0.3.** APIs may change before 1.0. See the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).
 
 ## Install
 
@@ -36,7 +36,7 @@ Or from a clone: `pip install -e .`
 
 ```bash
 taiseer-arabic validate post.txt --target saudi
-taiseer-arabic validate letter.txt --target formal --digits western
+taiseer-arabic validate letter.txt --target formal --digits arabic-indic
 taiseer-arabic dialect answer.txt
 taiseer-arabic verify examples/claims.json
 ```
@@ -107,7 +107,7 @@ a tier per source with `Source(..., tier=...)`.
 |--------|--------------|
 | `taiseer_arabic.validation` | `validate_text()` with `target="saudi"` or `"formal"`: Arabic share of the words, PDF presentation forms, hidden direction and zero-width characters, Persian look-alike letters and digits, digit style, Latin punctuation after Arabic words, unbalanced brackets, accidental repeated words. Links, e-mail addresses and inline code are ignored. Plus `normalize()` and digit converters. |
 | `taiseer_arabic.spelling` | Common MSA spelling slips from reviewed word lists: missing hamza (الى → إلى), final ه for ة (الشركه → الشركة), ى / ي confusion (فى → في). Words that are also correct (علي، لدي، والى، وانه، ادني) are never flagged. On by default except for `target="saudi"`. |
-| `taiseer_arabic.formal` | Formal writing checks: unfilled placeholders, colloquial words outside quotes, hamzat al-wasl written as إ on verbal nouns (إستلام → استلام, الإلتزام → الالتزام), fixed phrases (بناءا على → بناءً على), impossible dates and Gregorian-range years marked هـ (2026هـ). A year marked م is not questioned: 1453م can be a real year. |
+| `taiseer_arabic.formal` | Formal writing checks: unfilled placeholders, colloquial words outside quotes, hamzat al-wasl written as إ on verbal nouns (إستلام → استلام, الإلتزام → الالتزام), fixed phrases (بناءا على → بناءً على, مساءا → مساءً), the day name الإثنين as a suggestion, impossible dates and Gregorian-range years marked هـ (2026هـ). A year marked م is not questioned: 1453م can be a real year. |
 | `taiseer_arabic.saudi` | `dialect_profile()`: Saudi, non-Saudi and shared colloquial words, quotes ignored, drift never hidden by Saudi words. Mobile numbers to `+966`, riyal formatting with `Decimal` rounding. |
 | `taiseer_arabic.sources` | Source verification for claims in AI output (see above). |
 | [`resources/saudi-eval/`](resources/saudi-eval/) | An evaluation rubric and a prompt set for both targets. |
@@ -123,7 +123,10 @@ a tier per source with `Source(..., tier=...)`.
   spelling and dialect checks skip it.
 - **Dialect evidence, not classification.** One or two marker words decide
   nothing about a whole text. Words that are also MSA or a common name
-  (الحين، أبشر، تكفى، مشان، ترى، بكرة) are left out on purpose.
+  (أبشر، تكفى، مشان، زين، وايد، أوي، رح) are left out on purpose. A few others
+  (بدك، الحين، بكرة، طيب، كذا، ترى) are reported only in positions where they
+  are colloquial, so «منذ ذلك الحين» and «بكرة القدم» pass, and some
+  colloquial uses are missed.
 - **Formal checks are deliberately narrow.** Greetings, honorific titles and
   closings differ between organisations, so they are not required or checked.
 - **Dates.** `d/m/yyyy` and `yyyy/m/d` are checked; Hijri day and month

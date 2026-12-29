@@ -126,9 +126,9 @@ def validate_text(
     """Run all checks on ``text`` and return a report.
 
     ``target`` is ``None``, ``"saudi"`` or ``"formal"`` (see the module
-    docstring). ``digits`` sets the house style: ``western`` (0-9, common in
-    Saudi business and government writing), ``arabic-indic`` (٠-٩) or
-    ``any``, which only flags documents that mix both. ``spelling`` turns the
+    docstring). ``digits`` sets the house style: ``western`` (0-9),
+    ``arabic-indic`` (٠-٩, which the King Salman Academy guide recommends for
+    official letters) or ``any``, which only flags documents that mix both. ``spelling`` turns the
     MSA spelling suggestions on or off; by default they run for ``None`` and
     ``"formal"`` and not for ``"saudi"``.
     """

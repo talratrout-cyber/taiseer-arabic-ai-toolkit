@@ -7,7 +7,8 @@ ranks and closings differ between templates, so they are not required.
 2. Colloquial words outside quotes (Saudi, shared or other dialects).
 3. Hamzat al-wasl written as hamzat al-qat' on common verbal nouns
    (إستلام → استلام, الإلتزام → الالتزام) and a few fixed formal phrases
-   (بناءا على → بناءً على, إنشاء الله → إن شاء الله).
+   (بناءا على → بناءً على, إنشاء الله → إن شاء الله, مساءا → مساءً), and the
+   day name الإثنين as a suggestion.
 4. Dates: impossible Gregorian dates, Hijri month/day out of range, and a
    year marked with the wrong era (1447م, 2026هـ).
 
@@ -75,6 +76,57 @@ WASL_STEMS = {
     "إتفاقية": "اتفاقية",
     "إتفاق": "اتفاق",
     "إتصال": "اتصال",
+    "إستراحة": "استراحة",
+    "إستشارة": "استشارة",
+    "إستشاري": "استشاري",
+    "إستضافة": "استضافة",
+    "إستجابة": "استجابة",
+    "إستقالة": "استقالة",
+    "إستفادة": "استفادة",
+    "إستناد": "استناد",
+    "إستبيان": "استبيان",
+    "إستحقاق": "استحقاق",
+    "إستئناف": "استئناف",
+    "إستعراض": "استعراض",
+    "إستقلال": "استقلال",
+    "إجتماعي": "اجتماعي",
+    "إجتماعية": "اجتماعية",
+    "إجتهاد": "اجتهاد",
+    "إقتصاد": "اقتصاد",
+    "إقتصادي": "اقتصادي",
+    "إقتصادية": "اقتصادية",
+    "إقتباس": "اقتباس",
+    "إحترام": "احترام",
+    "إحتفال": "احتفال",
+    "إحتواء": "احتواء",
+    "إفتتاح": "افتتاح",
+    "إفتراض": "افتراض",
+    "إتصالات": "اتصالات",
+    "إمتثال": "امتثال",
+    "إمتياز": "امتياز",
+    "إعتذار": "اعتذار",
+    "إعتبار": "اعتبار",
+    "إعتراض": "اعتراض",
+    "إعتراف": "اعتراف",
+    "إرتباط": "ارتباط",
+    "إرتقاء": "ارتقاء",
+    "إشتراك": "اشتراك",
+    "إشتراط": "اشتراط",
+    "إختصار": "اختصار",
+    "إختصاص": "اختصاص",
+    "إبتكار": "ابتكار",
+    "إبتداء": "ابتداء",
+    "إلتحاق": "التحاق",
+    "إلتماس": "التماس",
+    "إنتظار": "انتظار",
+    "إنتخاب": "انتخاب",
+    "إنتخابات": "انتخابات",
+    "إنتشار": "انتشار",
+    "إنتماء": "انتماء",
+    "إنعقاد": "انعقاد",
+    "إنضمام": "انضمام",
+    "إنضباط": "انضباط",
+    "إنطباع": "انطباع",
 }
 # Not listed: إطلاع (measure IV of أطلع, "informing", is correct) and the
 # loanword استراتيجية/إستراتيجية, whose spelling is disputed.
@@ -90,17 +142,32 @@ FIXED_PHRASES = {
     "هاذا": "هذا",
     "هاذه": "هذه",
     "ذالك": "ذلك",
+    # Tanween al-fath sits on a final hamza after alef: no second alef.
+    "ابتداءا": "ابتداءً",
+    "إبتداءا": "ابتداءً",
+    "مساءا": "مساءً",
+    "سواءا": "سواءً",
+    "استثناءا": "استثناءً",
 }
+# Not listed: بناءا, لقاءا, جزاءا, قضاءا and عطاءا can be duals (لقاءا الفريقين).
 
 # «إنشاءُ اللهِ للكون» (God's creation of ...) is correct MSA; that reading is
 # followed by لـ, the typo for «إن شاء الله» is not.
 PHRASE_EXCEPT_BEFORE = {
     "إنشاء الله": r"(?!\s+ل)",
     "انشاء الله": r"(?!\s+ل)",
+    # The dual in construct: «مساءا الخميس والجمعة».
+    "مساءا": r"(?!\s+ال)",
+    "استثناءا": r"(?!\s+ال)",
 }
 # The same reading follows a preposition: «من إنشاء الله تعالى».
 _AFTER_PREP = r"(?<!من )(?<!في )(?<!على )(?<!عن )(?<!إلى )"
 PHRASE_EXCEPT_AFTER = {"إنشاء الله": _AFTER_PREP, "انشاء الله": _AFTER_PREP}
+
+# The day name is a proper noun and takes hamzat al-qat' (الإثنين) in the King
+# Salman Academy and Damascus Academy spelling guides; the number اثنان does
+# not. Other style guides write الاثنين, so this is a suggestion ("info").
+MONDAY = re.compile(r"(?<![ء-ي])[وفبل]?(?:يوم|يومي|مساء|صباح)\s+الاثنين(?![ء-ي])")
 
 # --- 4. Dates ----------------------------------------------------------------
 
@@ -154,6 +221,16 @@ def phrase_issues(text: str) -> list[Issue]:
     if not count:
         return []
     return [Issue("formal_phrase", "Common misspelling in formal writing.", "warning", count, hits[:5])]
+
+
+def day_name_issues(text: str) -> list[Issue]:
+    n = len(MONDAY.findall(DIACRITICS.sub("", text)))
+    if not n:
+        return []
+    return [Issue(
+        "day_name", "The day name takes a hamza in the Saudi and Damascus academy guides.",
+        "info", n, ["الاثنين → الإثنين"],
+    )]
 
 
 def _int(s: str) -> int:
@@ -226,5 +303,6 @@ def check_formal(text: str) -> list[Issue]:
     issues.extend(colloquial_issues(text))
     issues.extend(wasl_issues(plain))
     issues.extend(phrase_issues(plain))
+    issues.extend(day_name_issues(plain))
     issues.extend(date_issues(plain))
     return issues

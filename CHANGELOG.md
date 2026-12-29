@@ -6,6 +6,26 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Closes gaps in the word lists. The new rules were run over about 340,000 words
+of formal text from the King Salman, Damascus and Sharjah academies to look for
+false alarms.
+
+### Added
+- Drift: the بتاع family (بتاعك، بتاعتنا ...), future هـ on seven verb forms (هيوصل، هيكون ...), and بدك / بدكم / بدنا / بدهم / بدها in Levantine positions only («بدك المواقع», "by demolishing", is correct MSA).
+- Formal: فين and مش; and الحين، بكرة، طيب، كذا، ترى only where they are colloquial. «منذ ذلك الحين»، «بكرة القدم»، «وكذا»، «ترى الوزارة أن» are not reported.
+- Formal: more verbal nouns written with إ (الإستراحة → الاستراحة, إقتصادي → اقتصادي, إنتخابات → انتخابات ...).
+- Formal: tanween after a final hamza (ابتداءا → ابتداءً, مساءا, سواءا, استثناءا). Forms that can be duals (لقاءا الفريقين) are left out.
+- Formal: `day_name` (info) suggests الإثنين for the day, as the King Salman and Damascus academy guides do.
+
+### Changed
+- `dialect_profile()` may now return `colloquial` or `non_saudi_drift` for text that had no markers in 0.2.
+- The digits note no longer says 0-9 is common in government writing. The King Salman academy guide recommends ٠-٩ for official letters. Default behaviour is unchanged (`digits="any"`).
+
+### Left out on purpose
+- وايد (also وأيد without its hamza), أوي (MSA أُوي), رح (an imperative), زين (a name) and أبشر (MSA and a platform name).
+
 ## [0.2.0] - 2026-12-16
 
 The toolkit now supports exactly two kinds of Arabic: everyday Saudi Arabic

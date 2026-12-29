@@ -131,7 +131,7 @@ class SaudiTests(unittest.TestCase):
         self.assertEqual(set(eg.egyptian), {"عايز", "دلوقتي"})
         lv = dialect_profile("شو بدك هلق؟")
         self.assertEqual(lv.verdict, "non_saudi_drift")
-        self.assertEqual(set(lv.levantine), {"شو", "هلق"})
+        self.assertEqual(set(lv.levantine), {"شو", "بدك", "هلق"})
         self.assertEqual(dialect_profile("نرجو منكم مراجعة الطلب.").verdict, "no_dialect_markers")
 
     def test_dialect_word_boundaries(self):
